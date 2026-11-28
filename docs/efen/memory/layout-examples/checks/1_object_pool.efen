@@ -41,8 +41,13 @@ fn acquire(block: mut PoolBlock) -> own Pointer? {  //@ S111 S111.6a
     return null
 }
 
-fn release(block: mut PoolBlock, k: Int, cell: own Pointer) {  //@ S111 S111.6a
-    block.cells.reclaim(cell)
+// The cast takes the address into the set by the address formula. Its three conditions (the address is in
+// block.cells, it starts a place, the place is taken) are proved from the pointer's origin; until the origin
+// crosses acquire's contract, they are a Proof notice and a run-time check.
+fn release(block: mut PoolBlock, cell: own Pointer) {  //@ S111 S111.6a
+    let slot = (take cell) as block.cells.Item
+    let k = block.cells.index(slot)
+    block.cells.reclaim(slot)
     block.used = block.used - 1
     block.cells[k].next = block.firstFree
     block.firstFree = k
@@ -51,7 +56,6 @@ fn release(block: mut PoolBlock, k: Int, cell: own Pointer) {  //@ S111 S111.6a
 // Error: the place is used after it went back.
 fn useAfterRelease(block: mut PoolBlock) {  //@ S111 S111.6a
     guard let c = acquire(block: block) else { return }
-    let k = 0
-    release(block: block, k: k, cell: take c)
+    release(block: block, cell: take c)
     print(c.value)                                  //~ flow.moved
 }
