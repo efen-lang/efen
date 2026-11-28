@@ -42,7 +42,7 @@ fn acquire(block: mut PoolBlock) -> own Pointer? {  //@ S111 S111.6a
 }
 
 fn release(block: mut PoolBlock, k: Int, cell: own Pointer) {  //@ S111 S111.6a
-    block.cells[k] = take cell
+    block.cells.reclaim(cell)
     block.used = block.used - 1
     block.cells[k].next = block.firstFree
     block.firstFree = k

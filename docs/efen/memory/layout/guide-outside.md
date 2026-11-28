@@ -115,7 +115,7 @@ public fn acquire(pool: mut Pool) -> own Block.data.Item? {
 public fn release(pool: mut Pool, data: own Block.data.Item) {
     let block = blockOf(pool, data)              // участок пула pool, из которого выдан data
     let n = block.data.count
-    block.data[0 ..< n] = take data              // диапазон вернулся туда, откуда выдан
+    block.data.reclaim(data)                     // диапазон вернулся туда, откуда выдан
     block.used -= n
     let cut = unlinkBusy(pool, block)            // участок вырезан из Pool.busy
     linkFree(pool, tie cut)                      // и привязан к Pool.free
