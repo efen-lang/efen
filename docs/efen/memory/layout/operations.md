@@ -52,7 +52,7 @@
 | `tie` якоря, после которого элемент ушёл из структуры: в результат, в другую структуру, в уничтожение | изменение структуры | `mut` на структуру, из которой он ушёл |
 | `take` значения `own` из поля, `take` слота области | изменение структуры | `mut` |
 | `lend` вместе с полями-счётчиками (`used`, `frontier`, `firstFree`) | изменение структуры | `mut` на родителя: слот ушёл из его структуры владением |
-| возврат выданного слота (`block.slots[k] = take slot`) | изменение структуры | `mut` на родителя |
+| возврат выданного слота (`block.slots.reclaim(slot)`) | изменение структуры | `mut` на родителя |
 | `as own`, освобождение | изменение структуры | владение элементом: `as own S.Item` применяется к значению под `anchor` или к параметру `claim` (раздел 6.8); `mut` на структуру, из которой элемент вырезан |
 | смена вида `as` | изменение структуры | `mut` |
 | запись поля размера в существующем слоте области с разным шагом (деление, слияние), уменьшение её занятой длины | изменение структуры | `mut`; из вложенных областей затронутых слотов ничего не выдано (раздел 2.6) |
@@ -438,14 +438,14 @@ fn removeVertex(graph: mut Graph, v: read<graph> Vertices.Item) {
 
 ### 6.6 Выдача и возврат слота
 
-**Правило.** `lend` выдаёт слот во владение получателю, `take` в тот же слот возвращает его. Пока слот выдан,
-родителя нельзя вернуть; исключение даёт правило 8.
+**Правило.** `lend` выдаёт слот во владение получателю, `reclaim` возвращает его в свою область. Пока слот
+выдан, родителя нельзя вернуть; исключение даёт правило 8.
 
 Правила:
 
 1. `lend block.slots[k]` выдаёт слот `k`: получатель владеет значением `own block.slots.Item`. Байты не
    переносятся, `k` входит в `slots.taken`.
-2. `block.slots[k] = take slot` возвращает слот, `k` выходит из `slots.taken`.
+2. `block.slots.reclaim(slot)` возвращает слот, `k` выходит из `slots.taken`.
 3. Поля выданного слота через родителя не читаются и не пишутся: памятью владеет получатель.
 4. На каждом выходе функции изменение `used` равно числу выданных слотов минус число возвращённых.
 5. Первый `lend` делает владение родителем неисключительным: значение `own` становится якорем (`anchor`), и дальше
@@ -455,7 +455,7 @@ fn removeVertex(graph: mut Graph, v: read<graph> Vertices.Item) {
    невозвращённый слот подпадает под правило 8, а родитель вырезан из цепочки и указатели на него в ней
    переписаны. Функция, которая вернула последний слот, оставляет родителя под якорем (`linkFree` в разделе 3.5)
    или приводит его к `own`.
-6. Диапазон выдаётся так же: `lend block.bytes[a ..< b]`, и возвращается тем же диапазоном.
+6. Диапазон выдаётся так же: `lend block.bytes[a ..< b]`, и возвращается так же: `block.bytes.reclaim(p)`.
 7. Раздача `for element in take region` передаёт каждый элемент телу цикла, и тело передаёт его дальше.
 8. Возврат родителя меняет структуру так же, как возврат элемента, только уходит вся его память. Слот, у
    которого все владельцы и указатели находятся в памяти самого родителя, уходит вместе с ним.
@@ -476,7 +476,7 @@ fn removeVertex(graph: mut Graph, v: read<graph> Vertices.Item) {
 fn reuse(block: own SlotBlock) {
     let a = lend block.slots[0]         // после первой выдачи block имеет тип anchor SlotBlock
     let b = lend block.slots[1]
-    block.slots[0] = take a             // слот 0 вернулся
+    block.slots.reclaim(a)              // слот 0 вернулся
     freeBlock(block as own Blocks.Item) // ошибка: слот 1 выдан, used == 1
 }
 ```
@@ -608,8 +608,7 @@ fn grow<A: Allocator>(table: mut Table<A>) requires table.size == BUCKETS {
 fn releaseSlot(pool: mut Pool, block: claim<pool> SlotBlock, slot: own block.slots.Item)
     requires block.used > 0
 {
-    let k = block.slots.index(slot)
-    block.slots[k] = take slot                   // слот k вернулся; писать в block даёт право mut на pool
+    block.slots.reclaim(slot)                    // слот вернулся; писать в block даёт право mut на pool
     block.used = block.used - 1
     if block.used > 0 {
         return                                   // блок остаётся в цепочке класса с инвариантами SlotBlock
@@ -626,8 +625,7 @@ layout {
 }
 
 fn releaseRun(block: claim RunBlock, payload: own Pointer) requires block.used > 0 {
-    let k = block.bytes.index(payload)
-    block.bytes[k ..< block.bytes.count] = take payload
+    block.bytes.reclaim(payload)
     block.used = block.used - 1
     let whole = block as own Runs.Item           // точка доверия: указателей Runs на прогон нет ни в одном потоке
     let size = whole.size
@@ -638,7 +636,7 @@ fn releaseRun(block: claim RunBlock, payload: own Pointer) requires block.used >
 Вызывающий пишет `releaseSlot(pool: pool, block: claim block, slot: take slot)`: после вызова его указатели на
 блок и на память внутри блока недействительны.
 
-Та же функция в разделе [иерархия владения](../pointer.md#возврат-take-на-своё-место) записана через первый
+Та же функция в разделе [иерархия владения](../pointer.md#возврат-reclaim) записана через первый
 случай: `detachBlock` возвращает якорь, и приводится он.
 
 **Запрещено.**
