@@ -43,7 +43,8 @@ fn acquire(block: mut PoolBlock) -> own Pointer? {  //@ S111 S111.6a
 
 // The cast takes the address into the set by the address formula. Its three conditions (the address is in
 // block.cells, it starts a place, the place is taken) are proved from the pointer's origin; until the origin
-// crosses acquire's contract, they are a Proof notice and a run-time check.
+// crosses acquire's contract, they are not proved and the cast does not compile; how to prove them is open
+// (pointer.md, «Не решено»).
 fn release(block: mut PoolBlock, cell: own Pointer) {  //@ S111 S111.6a
     let slot = (take cell) as block.cells.Item
     let k = block.cells.index(slot)
