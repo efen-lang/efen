@@ -41,10 +41,10 @@ fn acquire(block: mut PoolBlock) -> own Pointer? {  //@ S111 S111.6a
     return null
 }
 
-// The cast takes the address into the set by the address formula. Its three conditions (the address is in
-// block.cells, it starts a place, the place is taken) are proved from the pointer's origin; until the origin
-// crosses acquire's contract, they are not proved and the cast does not compile; how to prove them is open
-// (pointer.md, «Не решено»).
+// The cast takes the address into the set by the address formula, and the pool's own algorithm proves it, as mm's
+// releaseSlot does: the address is in block.cells and starts a place by the index formula, and the place is below
+// the frontier (`k < frontier`). A second release of the same address is not caught and not proved. This release
+// tests no `k < frontier` yet, so its cast is unproved for now (pointer.md, «Стирание и восстановление»).
 fn release(block: mut PoolBlock, cell: own Pointer) {  //@ S111 S111.6a
     let slot = (take cell) as block.cells.Item
     let k = block.cells.index(slot)
