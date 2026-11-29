@@ -1218,7 +1218,7 @@ struct Counted<Access T, Src: Origin> {
 которые допускает его параметр:
 
 ```efen
-Access fn iterator -> holds Access<self> ArrayIterator<Access T, Src: self>
+Access fn iterator -> ArrayIterator<Access T, Src: self>
 ```
 
 Параметр права пишется и с путём к части: `Access<self.items> fn` ([пометка метода](types/parts.md#пометка-метода)).
