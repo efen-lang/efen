@@ -189,7 +189,7 @@ class Box<T: Movable> {
         self.value = take value
     }
 
-    fn getValue -> read T {          // заимствование self: в методе источник без пути — self
+    fn getValue -> read<self.value> T {   // заимствование поля value: путь пишется и в методе
         return value
     }
 
