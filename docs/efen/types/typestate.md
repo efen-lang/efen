@@ -145,6 +145,9 @@ fn enableTls state Lifecycle.Connected, Security.Plain >> Security.Encrypted
 - в каком состоянии она ждёт `own`-параметр;
 - в каком состоянии возвращает объект.
 
+Функция со `state` ничего не выводит: параметры и оси, которые её объявление не называет, сохраняют
+входное состояние; изменение пишется строками `requires`/`ensures x is S`.
+
 ```efen
 fn finish(file: mut File) {
     file.close()              // выведено: file Lifecycle.Open >> Lifecycle.Closed
