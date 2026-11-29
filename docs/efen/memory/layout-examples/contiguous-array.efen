@@ -1,4 +1,4 @@
-private layout<T: Movable, A: Allocator = mm> {
+private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct FixedArray {
         var items: own Area<T>? = null { (value == null) == (count == 0) && (value == null || value.count == count) }
         var count: Int = 0 { value >= 0 }

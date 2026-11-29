@@ -1,6 +1,6 @@
 const CHUNK_SIZE: Int = 256
 
-private layout<T: Movable, A: Allocator = mm> {
+private layout<T: Movable, A: Allocator = memory::Automatic> {
     struct Chunk {
         var root: own Area<T>? = null { value == null || value.count == CHUNK_SIZE }
         var length: Int = 0 { value >= 0 && value <= CHUNK_SIZE }

@@ -187,7 +187,7 @@ layout {
 ```efen
 const CLASSES: Int = 32
 
-layout<A: Allocator = mm> {
+layout<A: Allocator = memory::Automatic> {
     struct Class {
         var size: Int = 0                     // размер слота этого класса в байтах
     }
@@ -369,14 +369,14 @@ var list = List()                 // значение, как Int
    инициализированы, пишет `dispose` (раздел 7.4, правило 2): у `ArrayStorage` и у `Vector` ниже он записан, как в
    примере [динамического массива](../layout-examples/dynamic-array.md), и здесь не показан.
 6. Коллекция с полем-областью получает аллокатор параметром типа с ограничением `memory::Allocator`; по умолчанию
-   это `mm`: `layout<T: Movable, A: Allocator = mm>`. Код коллекции берёт память у `A` и возвращает её туда же
-   (`A.allocate`, `A.deallocate`), зная только контракт. `Vector<Int>` значит `Vector<Int, mm>`, а
+   это `memory::Automatic`, куча программы: `layout<T: Movable, A: Allocator = memory::Automatic>`. Код коллекции берёт память у `A` и возвращает её туда же
+   (`A.allocate`, `A.deallocate`), зная только контракт. `Vector<Int>` значит `Vector<Int, memory::Automatic>`, а
    `Vector<Int, FrameArena>` — другой тип ([коллекция и её аллокатор](../allocator.md#коллекция-и-её-аллокатор)).
 
 **Пример.**
 
 ```efen
-private layout<T: Movable, A: Allocator = mm> {
+private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct Vector {
         var items: own Area<T>? = null { value == null || value.count == capacity }
         var capacity: Int = 0 { value >= 0 }

@@ -67,7 +67,8 @@ contract PoolAllocator : Allocator {
 ## Реализации
 
 `mm` реализует `memory::Allocator` и `memory::ExtendableAllocator` и служит аллокатором по умолчанию двумя путями:
-он стоит умолчанием параметра `A` коллекции (`A: Allocator = mm`), и ему передаёт каждую операцию стратегия по
+к нему идут вызовы `memory::Automatic`, умолчания параметра `A` коллекции (`A: Allocator = memory::Automatic`), когда
+программа называет его в `allocator:`, и ему передаёт каждую операцию стратегия по
 умолчанию `Heap<Type>` ([менеджер памяти `mm`](../memory/allocator.md#менеджер-памяти-mm)). Устройство такого
 менеджера — блоки и классы размеров на `layout` — описывает [сырая память](../memory/pointer.md).
 
@@ -90,7 +91,7 @@ contract PoolAllocator : Allocator {
 ```efen
 provide NodePool for Node                       // объекты Node берут память у стратегии NodePool
 var frame = Vector<Int, FrameArena>()           // область вектора берёт память у FrameArena
-var plain = Vector<Int>()                       // A = mm
+var plain = Vector<Int>()                       // A = memory::Automatic
 ```
 
 `NodePool` — стратегия, которая соответствует `AllocatorType<Node>`; `FrameArena` — тип, который реализует

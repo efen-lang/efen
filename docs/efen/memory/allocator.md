@@ -157,10 +157,10 @@ A.deallocate(ptr: fresh as Pointer)
 ## Коллекция и её аллокатор
 
 Коллекция берёт и возвращает память своей области в собственном коде, через контракт `memory::Allocator`. Аллокатор
-она получает параметром типа с ограничением `Allocator`; по умолчанию это `mm`:
+она получает параметром типа с ограничением `Allocator`; по умолчанию это `memory::Automatic`, куча программы:
 
 ```efen
-private layout<T: Movable, A: Allocator = mm> {
+private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct Vector {
         var items: own Area<T>? = null { (value == null) == (capacity == 0) && (value == null || value.count == capacity) }
         var capacity: Int = 0 { value >= 0 }
@@ -185,7 +185,8 @@ private layout<T: Movable, A: Allocator = mm> {
 ([конфигурация сборки](../build-config.md)). Куча одна на исполняемый файл, и выбирает её программа, а не
 библиотека. `mm` реализует `memory::Allocator` и `memory::ExtendableAllocator`: у его функций те же сигнатуры и
 условия, что у функций контрактов. Размер блока для `deallocate` он находит по адресу: служебную запись хранит сам
-блок. Код пишет `mm` аргументом типа коллекции или для сырой памяти `own Pointer`; значения типов получают память
+блок. Коллекция по умолчанию берёт `memory::Automatic`, и его вызовы идут в `mm`, когда программа называет его в
+`allocator:`; код пишет конкретный аллокатор аргументом типа коллекции или для сырой памяти `own Pointer`; значения типов получают память
 через `AllocatorType<Type>`.
 
 Стратегия по умолчанию передаёт каждую операцию в `mm`. Её даёт пакет `allocator:`; она действует для типа, для

@@ -1399,7 +1399,7 @@ a.remove(n!)                                      // ошибка: remove ждё
 недействительны по выводу, остальные действительны.
 
 ```efen
-private layout<T: Movable, A: Allocator = mm> {
+private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct FixedVector {
         let items: own Area<T>? { value == null || value.count == capacity }   // задаётся при создании значения FixedVector
         let capacity: Int

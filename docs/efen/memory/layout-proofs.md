@@ -861,7 +861,7 @@ layout {
 аллокатору `A` можно, только когда все её корзины пусты и забраны из слотов.
 
 ```efen
-layout<A: Allocator = mm> {
+layout<A: Allocator = memory::Automatic> {
     set Entries: Entry
 
     struct Entry {

@@ -212,7 +212,7 @@ fn peek(jobs: mut Jobs) -> Int requires jobs.mutex is Mutex.Free {
 получает свободные ячейки, читатель получает заполненные. Область стоит в поле структуры `Store` из `layout`:
 
 ```efen
-layout<T: Movable, A: Allocator = mm> {
+layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct Store {
         let capacity: Int { value > 0 }
         var cells: own Area<T>? = null { value == null || value.count == capacity }

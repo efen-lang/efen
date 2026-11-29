@@ -77,7 +77,7 @@ class File {
 исключений не бросает. `dispose` получает `self` с правом `mut`; слово права перед `fn dispose` не пишется.
 
 ```efen
-private layout<T: Movable, A: Allocator = mm> {
+private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct Vector {
         var items: own Area<T>? = null {
             (value == null) == (capacity == 0) && (value == null || value.count == capacity)
