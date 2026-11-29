@@ -245,7 +245,7 @@ readonly class Journal {
     var count: Int                           // ошибка: поле внешней части var
     edit fn reset { count = 0 }              // ошибка: изменяющий метод внешней части
     private var entries: Vector<Entry>
-    fn first -> read Entry? {                // ошибка: заимствование скрытого поля entries
+    fn first -> read<self.entries[_]> Entry? {   // ошибка: заимствование скрытого поля entries
         return entries[0]
     }
 }

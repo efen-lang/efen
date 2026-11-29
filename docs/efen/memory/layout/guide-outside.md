@@ -25,7 +25,7 @@
 | значение структуры (`List<Int>`, `Graph`) | тип структуры | не нужна |
 | элемент целиком | `own Nodes.Item` | `public own Nodes` |
 | слот области | `own Block.data.Item` | `public lend Block.data` |
-| заимствование или ссылка | `-> read T?`, `-> edit<list> T?`, `-> &edit<list[_]> T?` | не нужна |
+| заимствование или ссылка | `-> read<self[_]> T?`, `-> edit<list[_]> T?`, `-> &edit<list[_]> T?` | не нужна |
 | указатель без права записи | `Nodes.Item` | не нужна |
 
 ### Значение структуры
@@ -134,21 +134,21 @@ public fn release(pool: mut Pool, data: own Block.data.Item) {
 
 ```efen
 strategy<T> for List<T> {
-    public fn first -> read T? {
+    public fn first -> read<self[_]> T? {
         let node = head ?? return null
         return node.value
     }
 }
 
-fn firstOf<T: Movable>(list: List<T>) -> read<list> T? {
+fn firstOf<T: Movable>(list: List<T>) -> read<list[_]> T? {
     let node = list.head ?? return null
     return node.value
 }
 ```
 
 Заимствование даёт доступ к памяти, которой `layout` продолжает пользоваться; владение не переходит. Источник
-записан в результате. В методе источником служит `self`, и он не пишется (`-> read T?`). В свободной функции
-источник стоит в угловых скобках (`-> read<list> T?`). Тело заимствования возвращает место без `&`
+записан в результате: какой-то элемент списка, `-> read<self[_]> T?` в методе и `-> read<list[_]> T?` в свободной
+функции. Результат без пути, `-> read T?`, ни к какому месту не привязан, и вернуть под ним `node.value` — ошибка. Тело заимствования возвращает место без `&`
 (`return node.value`), вызов тоже пишется без `&`.
 
 Заимствование действует, пока источник не изменил структуру. Вызов `edit` не кончает заимствование объявленного члена множества; заимствование внутрь значения члена он может

@@ -38,7 +38,7 @@ person.haveBirthday()  // Выведет: "Alice is now 31 years old"
 ```
 
 Поле владеет своим значением. Поле, которое смотрит в память своего же объекта, объявляет это в типе:
-`var current: read<self.children> Node?`
+`var current: read<self.children[_]> Node?`
 ([поле-псевдоним](types/ownership.md#поле-псевдоним)).
 
 По умолчанию у класса есть только поля, методы и создание из полей, как у структуры: `Person(name:, age:)`
