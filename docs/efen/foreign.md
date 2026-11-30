@@ -368,7 +368,7 @@ const SQLITE_STATIC: sqlite3_destructor_type = null // макрос ((sqlite3_de
     }
     nocontext {
         @constructor fn sqlite3_prepare_v2(db: mut sqlite3, sql: read CString, length: Int32, self: &out Self?,
-                                           tail: &out read<sql> CString? = null) -> Int32
+                                           tail: &out read<sql.*> CString? = null) -> Int32
         model { if let s = self { s.db = db } }
 
         mut fn sqlite3_bind_text(index: Int32, text: read CString, length: Int32,
@@ -380,7 +380,7 @@ const SQLITE_STATIC: sqlite3_destructor_type = null // макрос ((sqlite3_de
 
         mut fn sqlite3_step -> Int32
         mut fn sqlite3_reset -> Int32
-        read fn sqlite3_column_text(column: Int32) -> read CString?    // источник — self
+        read fn sqlite3_column_text(column: Int32) -> read<self.*> CString?
         @destructor own fn sqlite3_finalize -> Int32
     }
 }
@@ -403,7 +403,7 @@ const SQLITE_STATIC: sqlite3_destructor_type = null // макрос ((sqlite3_de
   аргумента `&out`, и хендлер не теряется; если указывает псевдоним или ссылка вызывающей функции, он живёт, пока они могут быть использованы. Если
   при отказе C оставляет в слоте мусор (`pthread_create`), пишут `ensures written(self) == (result == 0)`
   ([конструкторы внешнего объекта](classes.md#конструкторы-внешнего-объекта)).
-- Строка из `sqlite3_column_text` — заимствование памяти C с источником `self`
+- Строка из `sqlite3_column_text` — заимствование памяти C с источником `self.*`, какое-то место внутри хендлера
   ([ссылка в результате](types/ownership.md#место-в-результате-функции)). `sqlite3_step` — `mut fn`, поэтому по
   общему правилу его вызов гасит ссылки от того же хендлера, и чтение строки после `step` — ошибка компиляции:
 
@@ -436,7 +436,7 @@ echo text                       // ошибка: text погашен вызов�
 | `const char*`, строка с нулём в конце | `read CString`; в результате — `read<x> CString?`. `String` Efen хранит нуль после последнего байта, поэтому `name.cString` отдаёт C тот же буфер без копии; срез строки нуля не имеет и копируется |
 | `T**` для результата | `self: &out Self?` или `p: &out T?`, записанный на каждом возврате; `self: &out Self` или `p: &out T` со строкой `ensures written(…) == (посылка)`, записанный ровно на путях посылки. То же для выходного слота любого сырого типа (`pid: &out Pid` и `ensures written(pid) == (result == 0)`) |
 | `T**` на массив, куда C пишет объекты (`int fds[2]` у `pipe2`) | `fds: mut [T?]` с неинициализированными элементами или `fds: &out [T]` со строкой `ensures written(fds) == (посылка)`, и `requires fds.count == n`; функция — `@constructor`. `&out` здесь годится, потому что C пишет массив целиком или не пишет вовсе; буфер, заполняемый частично, — `edit [T]` |
-| `const char**`, куда C пишет указатель внутрь другого параметра (`pzTail`) | `tail: &out read<sql> CString? = null`: переменная вызывающего становится псевдонимом памяти аргумента `sql`, а не значением; аргумент — `tail: &out rest` ([ниже](#что-c-держит-после-вызова)) |
+| `const char**`, куда C пишет указатель внутрь другого параметра (`pzTail`) | `tail: &out read<sql.*> CString? = null`: переменная вызывающего становится псевдонимом памяти аргумента `sql`, а не значением; аргумент — `tail: &out rest` ([ниже](#что-c-держит-после-вызова)) |
 | `T**` или `void*`, которые модуль не передаёт (`retval` у `pthread_join`) | `p: &out Pointer? = null` для `T**`, `p: mut Pointer? = null` для `void*`: `&out` даёт C указатель на переменную, `mut` — сам указатель; аргумент не передаётся, C получает `NULL` ([сырая память](memory/pointer.md#память-пришедшая-из-c)) |
 
 Поле-указатель структуры остаётся с `@fill`: ссылку на поле держать нельзя
@@ -463,13 +463,12 @@ fn bindName(st: mut sqlite3_stmt) {
                                                 // (sqlite3_clear_bindings или SQLITE_TRANSIENT это исправляют)
 ```
 
-Выходной параметр-заимствование `tail: &out read<sql> CString? = null` делает переменную вызывающего псевдонимом
+Выходной параметр-заимствование `tail: &out read<sql.*> CString? = null` делает переменную вызывающего псевдонимом
 памяти аргумента `sql`. Аргумент — `&out rest` с незаписанной переменной `var rest: CString?`; после вызова это
 псевдоним, как переменная, связанная с вызовом функции-заимствования, и он живёт по правилам
 [«Пока результат жив»](types/ownership.md#пока-результат-жив) против аргумента `sql`. Право псевдонима не шире права
 `sql`. Сам выходной параметр источником не бывает. `= null` позволяет не передавать аргумент: C получает `NULL`.
-Источник `sql` — параметр `read`, а не пишущий параметр, поэтому путь `read<sql>` не обязан называть точное место
-того же типа: `pzTail` указывает внутрь байтов `sql`, и тип `CString?` не равен типу `sql`.
+Путь `read<sql.*>` называет какое-то место внутри `sql`: `pzTail` указывает внутрь байтов `sql`.
 
 ```efen
 public fn prepareFirst(db: mut sqlite3, script: read String, next: &out Int) -> own sqlite3_stmt? throws SqliteError {
@@ -826,7 +825,7 @@ ELF; на macOS и Windows библиотека берёт `malloc` своей �
   `type Option<T> { representation Raw<I>; null: c }`;
 - `self` в списке параметров и с регистром (`@in(rdi) self`), `self: &out Self?`, `self: &out Self`, строки `ensures written(self) == (посылка)`,
   `ensures written(p) == (посылка)`, `ensures taken(self) == (посылка)`, метка `self:` у вызова конструктора;
-- массивы `mut [T?]` и `&out [T]` со строкой `ensures written(…)` у конструктора, `tail: &out read<sql> CString? = null`,
+- массивы `mut [T?]` и `&out [T]` со строкой `ensures written(…)` у конструктора, `tail: &out read<sql.*> CString? = null`,
   `= null` у параметра `mut Pointer?` и `&out Pointer?` функции без тела;
 - блок объявлений в теле класса, блок `layout` в теле класса, интерфейса и контракта, блок `model`, `forall x in
   collection:`, `shared layout`;

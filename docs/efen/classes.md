@@ -769,7 +769,7 @@ let inherited = File.adopt(raw: 3)               // ошибка: происхо
     }
     nocontext {
         @constructor fn sqlite3_prepare_v2(db: mut sqlite3, sql: read CString, length: Int32, self: &out Self?,
-                                           tail: &out read<sql> CString? = null) -> Int32
+                                           tail: &out read<sql.*> CString? = null) -> Int32
         model { if let s = self { s.db = db } }
 
         mut fn sqlite3_bind_text(index: Int32, text: read CString, length: Int32,
