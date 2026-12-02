@@ -123,7 +123,7 @@ shared struct Registry {
 
 В примере модуль sqlite доказал последовательный режим библиотеки, и `sqlite3` не
 [`ThreadBound`](#привязка-к-потоку-threadbound). В режиме `NOMUTEX` первая ошибка — уже `take s` в корутину:
-`sqlite3_stmt` держит `mut sqlite3` полем `layout` и поэтому тоже привязан к потоку.
+`sqlite3_stmt` держит `joint mut sqlite3` полем `layout` и поэтому тоже привязан к потоку.
 
 ```efen
 fn race(db: mut sqlite3, q: read String) {

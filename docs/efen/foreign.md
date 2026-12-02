@@ -364,7 +364,7 @@ const SQLITE_STATIC: sqlite3_destructor_type = null // макрос ((sqlite3_de
 @abi(c) class sqlite3_stmt {                        // сырое значение — sqlite3_stmt*
     conforms Constructible, Destructible
     layout {
-        var db: mut sqlite3                         // запрос держит соединение
+        var db: joint mut sqlite3                   // запрос держит соединение; соединение пишут и другие
         var bound: [Int32: read CString]            // строки после SQLITE_STATIC
     }
     nocontext {
@@ -420,7 +420,8 @@ echo text                       // ошибка: text погашен вызов�
 документации библиотеки; генератор права хендлера не предлагает.
 
 Ссылку от другого хендлера гасит зависимость в `layout`. `sqlite3_errmsg(db)` отдаёт строку `db.errmsg`, а портит
-её `sqlite3_step(statement)`, который `db` не берёт. Поле `layout` запроса `db: mut sqlite3` связывает их: вызов
+её `sqlite3_step(statement)`, который `db` не берёт. Поле `layout` запроса `db: joint mut sqlite3` связывает их
+(`joint`: у одного соединения несколько запросов, и само соединение вызывают, пока запрос жив): вызов
 `mut` с объектом гасит ссылки и от объектов, достижимых через его поля `layout` с правом `mut`, поэтому
 `read<db.errmsg>` умирает на `s.sqlite3_step()`. Остаётся дыра внутри модуля: `sqlite3_column_text` — `read fn` и
 ничего не гасит, хотя при нехватке памяти sqlite переписывает `errmsg`. Пометить его `mut fn` нельзя: тогда второй

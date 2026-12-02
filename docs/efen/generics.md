@@ -1107,7 +1107,7 @@ let byAge = SortedSet<User, Order: ByAge>()
 ## Право доступа как параметр
 
 Параметр типа `Access` принимает право доступа: `read`, `edit`, `mut` или
-`own`. Он объявляется как остальные параметры времени компиляции и записывается там,
+`own`, а также `joint edit` и `joint mut`. Он объявляется как остальные параметры времени компиляции и записывается там,
 где обычно стоит слово права:
 
 ```efen
@@ -1127,6 +1127,15 @@ enum Access { read, edit, mut, own }
 Сравнение (`#if Access == own`), `match` и проверка полноты ветвей работают по
 правилам для значений перечисления времени компиляции. `&` значением `Access` не бывает:
 пишут слово `mut`.
+
+**Правило.** У значения `Access` есть вторая ось — слово `joint`
+([`joint edit` и `joint mut`](types/access-regions.md#joint-edit-и-joint-mut)). Оно бывает только у `edit` и `mut`,
+поэтому значений шесть: четыре случая перечисления и `joint edit`, `joint mut`; новых случаев перечисление не
+получает. `Access == edit` верно только у `edit`, у `joint edit` ложно: строка `Access == read || Access == edit`
+(`ArrayIterator` ниже) совместного держателя не принимает. Оси читаются отдельно: `Access.joint` — `true` у
+`joint edit` и `joint mut`; `Access.base` — право без `joint`, и `Access.base == edit` верно у `edit` и `joint edit`.
+`match Access` проверяет полноту по шести значениям, и образец `edit` с `joint edit` не совпадает; `match Access.base`
+— по четырём случаям. Аргумент пишется словами: `IndexIter<joint mut Int, Src: v>`.
 
 Параметр обычно называют так же, как тип: `Access: Access`. Внутри объявления
 имя `Access` означает параметр, а тип доступен как `lang::Access`.

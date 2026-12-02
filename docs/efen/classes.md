@@ -764,7 +764,7 @@ let inherited = File.adopt(raw: 3)               // ошибка: происхо
 @abi(c) class sqlite3_stmt {                     // сырое значение — sqlite3_stmt*
     conforms Constructible, Destructible
     layout {
-        var db: mut sqlite3                      // запрос держит соединение
+        var db: joint mut sqlite3                // запрос держит соединение
         var bound: [Int32: read CString]         // строки, которые sqlite хранит после SQLITE_STATIC
     }
     nocontext {
