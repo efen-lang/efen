@@ -1601,6 +1601,23 @@ class Config {
 быть верны: точки восстановления остаются прежними. Совет Мудреца: правило модуля о
 переходах, право поля по состоянию — только по нужде.
 
+## Открытые расхождения в документации
+
+Найдены прежними проверками документации и на 2026-12-03 ещё стоят в текстах; полные отчёты — в git
+(`git show 5d14115:dev/CONTRACTS-RUNTIME-DOCUMENTATION-AUDIT.md`,
+`git show 5d14115:dev/DOCUMENTATION-LANGUAGE-REVIEW.md`).
+
+- Чей счётчик у `ArcClass`: [runtime/lang-roles.md](../docs/efen/runtime/lang-roles.md) относит классы
+  со счётчиком к std и запрещает их без std, а [memory.md](../docs/efen/memory.md) и
+  [runtime/built-in-contracts.md](../docs/efen/runtime/built-in-contracts.md) называют реализацией по
+  умолчанию `ArcCounter` рантайма. Нужно решить, зависит ли счётчик от std.
+- Строки и `let`: [types/strings.md](../docs/efen/types/strings.md) («Особенности», п. 2) меняет строку
+  только у `var`, а [types/ownership.md](../docs/efen/types/ownership.md) говорит, что `let` запрещает
+  перепривязку, но не обязательно изменение объекта. Отдельное ли это правило строк?
+- `enum TypeKind` в [runtime/built-in-contracts.md](../docs/efen/runtime/built-in-contracts.md) пишет
+  значения с заглавной буквы, а [types/enum.md](../docs/efen/types/enum.md) требует строчную; пример
+  сверить с моделью метаданных.
+
 ## Очередь на 2026-09-17
 
 ### Решения сессии 2026-09-19
