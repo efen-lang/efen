@@ -29,6 +29,7 @@
 | Сырая память, `Pointer`, выдача и возврат | [Сырая память](pointer.md) |
 | Физическое хранение | [представления типов в памяти](../representations.md) |
 | Доказательная граница | [условия и доказательства](../conditions.md) |
+| Коды находок FLOW | [диагностика FLOW](flow-algorithm.md#диагностика) |
 | Проверка при выполнении | [проверочная сборка](checking-build.md) |
 | Контракт аллокатора | [allocator](allocator.md) |
 | Сравнение и исторический контекст | [prior art](prior-art.md), [class internals](classes-internal.md), [прежняя тематическая модель](index.md) |
