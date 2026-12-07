@@ -502,7 +502,7 @@ interface Renderer without Waiting {
 выводится `in`. Их можно написать в `in` словом перед путём:
 
 ```efen
-fn lookup(key: Key) -> read<Env.cache> Value? in read Env.cache
+fn lookup(key: Key) -> read<Env.cache[_]> Value? in read Env.cache
 fn store(key: Key, value: own Value) in mut Env.cache
 fn report in Logger, mut Env.cache
 ```
@@ -510,7 +510,7 @@ fn report in Logger, mut Env.cache
 - Право — `read`, `edit` или `mut`; `in Env` без права остаётся и значит «права выведены из тела». Если функция
   пишет права на путях контекста, они полный предел для этого контекста: тело не трогает других его путей и не
   берёт больше написанного. Контексты, которых `in` не называет, выводятся как обычно, кроме `isolated`.
-- Результат может быть заимствованием из пути контекста: `-> read<Env.cache> Value?`. Право результата не шире права
+- Результат может быть заимствованием из пути контекста: `-> read<Env.cache[_]> Value?`. Право результата не шире права
   в `in` на этот путь. Источник результата пишется всегда, он не выводится.
 - Права упорядочены как у параметров: `mut Env` шире `mut Env.cache`, тот шире `edit Env.cache`, тот шире
   `read Env.cache`. Вызов с `mut` на путь меняет его структуру: умирают ссылки из этого пути и из всего, что под
@@ -520,7 +520,7 @@ fn report in Logger, mut Env.cache
   строки, старые ссылки не убивает.
 
 ```efen
-let entry = lookup(key: k)!          // read<Env.cache>
+let entry = lookup(key: k)!          // read<Env.cache[_]>
 log(text: "found")                   // трогает Env.logger: entry жива
 store(key: k2, value: v)             // mut Env.cache: entry умирает
 print(entry)                         // ошибка

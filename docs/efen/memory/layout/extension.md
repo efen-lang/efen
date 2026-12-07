@@ -52,7 +52,7 @@ open layout Lists<T: Movable> {
 }
 
 strategy<T> for DoublyList<T> {
-    public read fn first -> read T? {
+    public read fn first -> read<self[_]> T? {
         // тело не важно для примера: читает protected-поле value первого узла
     }
     public edit fn pushFirst(value: own T) {
