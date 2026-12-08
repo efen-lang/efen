@@ -341,11 +341,12 @@ strategy<T> for Vector<T> {
 
 ```efen
 fn pushFirst(list: edit List, node: anchor Items.Item) requires node.next == null {
+    let length = list.length + 1             // до изменения: переполнение оставляет список целым
     node.next = tie list.head                // факт «а»: node владеет собой; поле пусто по requires
     if let second = node.next { second.prev = node }
     list.head = tie node                     // факт «в»: head служит полем корня; узел принадлежит списку
     if list.tail == null { list.tail = list.head }
-    list.length += 1
+    list.length = length
 }
 ```
 
