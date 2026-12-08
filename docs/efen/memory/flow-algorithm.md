@@ -344,7 +344,7 @@ fn grow(points: mut Vector<Parcel>) {
 
 fn growAll(points: mut Vector<Parcel>) {
     for parcel in points {
-        points.append(Parcel(weight: parcel.weight, size: parcel.size))   // ошибка: следующий шаг обхода читает переехавшие элементы
+        points.append(Parcel(weight: parcel.weight, size: parcel.size))   // ошибка: право read обхода объявляет, что элементы не переезжают, а обход идёт дальше
     }
 }
 ```
