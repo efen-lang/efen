@@ -122,7 +122,7 @@ warning[W.access.edit-suffices]: `list` keeps its existing slots; mark it `edit`
 
 Заметка (notice) — уровень ниже предупреждения: компиляция не останавливается, а
 сообщение говорит о том, что компилятор не смог установить. Группа `Proof` —
-условия, которые сборка не доказала ([условия функций](conditions.md#обычная-сборка-и-диагностики)):
+условия вида Z3, которые сборка не доказала ([условия функций](conditions.md#обычная-сборка-и-диагностики)):
 
 ```text
 notice: `ensures` of `span` is not proved [#Proof]
@@ -151,8 +151,8 @@ efen build -Werror Proof    # и ошибками
 ```
 
 Арифметика самого условия подчиняется тому же правилу ([арифметика условий](conditions.md#арифметика-и-частичные-операции)):
-переполнение, деление на ноль или индекс вне границ, которые видны точно, — ошибка; те, что FLOW не смог исключить, —
-заметка `Proof`, и условие проверяется при выполнении вместе с этой операцией.
+переполнение, деление на ноль или индекс вне границ, которые видны точно, — ошибка; те, что FLOW не смог исключить, решаются по
+виду: вида FLOW — ошибка, вида Z3 — заметка `Proof`, и условие проверяется при выполнении вместе с этой операцией.
 
 ### Ошибки условий и объявлений
 
@@ -168,7 +168,7 @@ efen build -Werror Proof    # и ошибками
 | `condition.belongs-to-line` | строка `invariants` читает только собственную память одного имени, у которого в этом теле своя строка-объявление | перенести её к этой строке как `{ }` |
 | `condition.second-invariants` | второй блок `invariants` в одном теле | соединить строки в один блок |
 | `condition.function-block` | `{ }` прямо за типом параметра, результата или у строки `param` | строка `requires` или `ensures` |
-| `condition.chain-outside-invariants` | `chain(from:, by:, until:)` вне `invariants` | перенести закон в `invariants` |
+| `condition.chain-outside-invariants` | `chain(from:, by:, until:)` вне `invariants` и строки `invariant` цикла | перенести закон в `invariants` |
 | `condition.chain-order` | `c[i]`, `c[a ..< b]` или `c.indexOf(x)` у цепочки: порядка она не хранит | закон через `forall k in c`, `count`, `first`, `last`, `contains`; порядок — `ghost var` с `Sequence` |
 | `condition.chain-assignment` | присваивание имени цепочки, в том числе строкой `ghost` | убрать строку: узлы цепочки компилятор знает сам |
 | `generic.own-parameter-requires` | `requires T conforms C` про параметр `T`, которого объявила эта же функция | `<T: C>` или `generic T: C` ([ограничения параметров](generics.md#ограничения-параметров)) |
@@ -218,7 +218,7 @@ error[access.write-without-mark]: `append` writes `self`, but the method has no 
 - `StyleIssue` - диагностики стиля семейства `S`, по умолчанию ошибки
 - `Performance` - производительность
 - `Layer` - нарушения границ слоёв: `uses`, `exposes`, `provides`
-- `Proof` - недоказанные условия `requires`/`ensures`/`invariant`, по умолчанию заметки
+- `Proof` - недоказанные условия вида Z3 (`requires`/`ensures`/`invariant`), по умолчанию заметки; недоказанное условие вида FLOW — ошибка
 
 ## Примеры
 

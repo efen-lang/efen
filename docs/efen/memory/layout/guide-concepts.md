@@ -275,6 +275,7 @@ private layout<T: Movable> {
 ```efen
 strategy<T> for DoublyList<T> {
     public edit fn append(value: own T) {
+        let newCount = count + 1      // сначала: переполнение здесь оставляет список целым
         let node = Node<T>(value: take value)
         if let last = tail {
             node.prev = last
@@ -283,7 +284,7 @@ strategy<T> for DoublyList<T> {
             head = tie node
         }
         tail = node
-        count += 1
+        count = newCount
     }
 }
 ```

@@ -72,16 +72,18 @@ private fn unlinkAt<T: Movable>(list: mut SinglyList<T>, index: Int) -> anchor N
 
 strategy<T> for SinglyList<T> {
     public edit fn pushFirst(value: own T) {
+        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
         let node = newNode(take value)
         node.next = tie head
         head = tie node
         if tail == null {
             tail = head
         }
-        count += 1
+        count = newCount
     }
 
     public edit fn append(value: own T) {
+        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
         let node = newNode(take value)
         if let last = tail {
             last.next = tie node
@@ -89,7 +91,7 @@ strategy<T> for SinglyList<T> {
             head = tie node
         }
         tail = node
-        count += 1
+        count = newCount
     }
 
     public edit fn insert(index: Int, value: own T)
@@ -104,11 +106,12 @@ strategy<T> for SinglyList<T> {
             return
         }
 
+        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
         let node = newNode(take value)
         let before = nodeAt(self, index: index - 1)
         node.next = tie before.next
         before.next = tie node
-        count += 1
+        count = newCount
     }
 
     public mut fn remove(index: Int) -> own T? {

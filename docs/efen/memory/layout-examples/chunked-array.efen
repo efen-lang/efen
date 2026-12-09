@@ -67,16 +67,18 @@ strategy<T, A> for ChunkedArray<T, A> {
     conforms Appendable<Item: T>
 
     public edit fn append(value: own T) nothrows {
+        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
         ensureChunks(self, required: 1 + count / CHUNK_SIZE)
 
         directory![count / CHUNK_SIZE].root![count % CHUNK_SIZE] = take value
         directory![count / CHUNK_SIZE].length += 1
-        count += 1
+        count = newCount
     }
 
     public mut fn insert(index: Int, value: own T)
         requires index >= 0 && index <= count
     {
+        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
         ensureChunks(self, required: 1 + count / CHUNK_SIZE)
 
         let end = count / CHUNK_SIZE
@@ -88,7 +90,7 @@ strategy<T, A> for ChunkedArray<T, A> {
 
         directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE] = take value
         directory![end].length += 1
-        count += 1
+        count = newCount
     }
 
     public mut fn remove(index: Int) -> own T? {
