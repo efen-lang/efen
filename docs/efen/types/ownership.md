@@ -1707,7 +1707,7 @@ next = script.count - (rest?.count ?? 0)    // rest — псевдоним ча�
 | `read<self.children> Vector<T>?` | на само поле `children` |
 | `read<self.*> T?` | на какое-то место внутри своего объекта, на любой глубине |
 
-Те же формы пишутся с `edit`.
+Те же формы пишутся с `edit` и `mut`, и с `joint` перед ними.
 
 ```efen
 class Node {
