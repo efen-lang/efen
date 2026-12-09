@@ -91,6 +91,7 @@ Throwable                      контракт: reason(), трассы
 │  ├─ OverflowError            .program
 │  ├─ DivisionByZeroError      .program
 │  ├─ NullUnwrapError          .program      x! на null
+│  ├─ CastError                .program      x as T, когда x не T
 │  ├─ BoundsError              .program      индекс или диапазон вне коллекции
 │  ├─ OverlapError             .program      пишущий аргумент пересёкся с другим аргументом того же вызова
 │  ├─ ConditionError           .program      нарушено недоказанное условие в сборке с `fault`
