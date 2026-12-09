@@ -292,7 +292,7 @@ match point {
 Можно проверять типы значений:
 
 ```efen
-let value: Int | String | [Int] = "Hello"
+let value: (Int | String | [Int]) = "Hello"
 
 match value {
     let str as String: print("Строка: ${str}")
