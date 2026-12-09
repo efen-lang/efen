@@ -163,6 +163,26 @@ final class Closed {}
 Явный `final` закрепляет и документирует то же ограничение, которое действует
 по умолчанию. Он также доступен для метода.
 
+<a id="область-наследования"></a>
+
+### Область наследования: `open(internal)`, `open(private)`
+
+`open` в скобках ограничивает, где можно объявить наследника; видимость имени по-прежнему задаёт тег перед ним:
+
+```efen
+public open(internal) class Shape { conforms OpenClass }   // виден всем; наследники — только в этом пакете
+public open(private) class Node { conforms OpenClass }     // наследники — только в этом модуле
+public open class Widget { conforms OpenClass }            // наследники — где угодно
+```
+
+- Область в скобках строго уже видимости имени: `open(public)` и `internal open(internal)` — ошибка, это голые
+  формы.
+- Наследник внутри области не бывает `open` шире корня.
+- Внутри закрытой области компилятор видит всех наследников, и `match s.getClass` по такому корню полон без `_`
+  ([проверка типа](is.md#перебор-классов)).
+- Та же запись у `open enum` и `open variant` ([расширение](types/enum.md#расширение)); у интерфейса — `implements(…)`
+  ([интерфейсы](interfaces.md#кто-реализует-интерфейс)).
+
 ```efen
 open class Animal {
     conforms OpenClass
