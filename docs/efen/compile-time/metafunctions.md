@@ -2371,9 +2371,6 @@ meta fn repeatMessage(count: Int, msg: String) -> InlineClosure
 ```efen
 // ✅ Хорошо - типы понятны
 meta fn transform<T, R>(value: T, mapper: inline (T) -> R) -> InlineClosure
-
-// ❌ Плохо - типы неясны
-meta fn transform(value: Any, mapper: inline) -> InlineClosure
 ```
 
 ### 3. Следите за соответствием сигнатур inline closure

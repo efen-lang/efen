@@ -270,7 +270,7 @@ class DataService {
         return results
     }
 
-    fn cacheData(key: String, data: Any) {
+    fn cacheData(key: String, data: Rows) {
         %cache.store(key, data)
         %logger.log("Data cached with key: ${key}")
     }
@@ -292,20 +292,20 @@ context Environment {
 
 contract DataContract {
     in Environment
-    fn getData(query: String) -> Any
-    fn cacheData(key: String, data: Any)
+    fn getData(query: String) -> Rows
+    fn cacheData(key: String, data: Rows)
 }
 
 class DataService {
 
     conforms DataContract
 
-    fn getData(query: String) -> Any {
+    fn getData(query: String) -> Rows {
         let results = %db.execute(query)
         return results
     }
 
-    fn cacheData(key: String, data: Any) {
+    fn cacheData(key: String, data: Rows) {
         %cache.store(key, data)
     }
 }

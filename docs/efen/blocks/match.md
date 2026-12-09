@@ -292,13 +292,12 @@ match point {
 Можно проверять типы значений:
 
 ```efen
-let value: Any = "Hello"
+let value: Int | String | [Int] = "Hello"
 
 match value {
     let str as String: print("Строка: ${str}")
     let num as Int: print("Число: ${num}")
     let arr as [Int]: print("Массив целых чисел")
-    _: print("Неизвестный тип")
 }
 // "Строка: Hello"
 ```

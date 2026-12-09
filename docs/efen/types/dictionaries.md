@@ -321,11 +321,11 @@ let merged = [...["a": 1], ...["a": 2, "b": 3]]
 
 ```efen
 let baseConfig = ["host": "localhost"]
-let optionalConfig: [String: Any]? = null
+let optionalConfig: [String: String]? = null
 
 // Без ошибки - null игнорируется
-let config = [...baseConfig, ...?optionalConfig, "port": 8080]
-// Результат: ["host": "localhost", "port": 8080]
+let config = [...baseConfig, ...?optionalConfig, "port": "8080"]
+// Результат: ["host": "localhost", "port": "8080"]
 ```
 
 <a id="merge-operator-оператор-слияния"></a>
@@ -491,12 +491,12 @@ echo "Email: ${email}"
 
 ```efen
 // Деструктуризация параметра в теле функции
-fn greet(person: [String: Any]) {
+fn greet(person: [String: String]) {
     ["name": name, "age": age] = person
     echo "Hello ${name}, you are ${age} years old"
 }
 
-greet(["name": "Alice", "age": 25])
+greet(["name": "Alice", "age": "25"])
 ```
 
 ## Сравнительная таблица операторов

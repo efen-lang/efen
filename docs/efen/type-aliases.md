@@ -70,7 +70,7 @@ alias Ratio = Float       // только имя: диапазон 0.0–1.0 н�
 
 ```efen
 alias IntList = [Int]
-alias StringMap = [String: Any]
+alias StringMap = [String: String]
 alias Matrix = [[Float]]
 ```
 
@@ -204,14 +204,14 @@ variant Side {
 ```efen
 alias Point = (Int, Int)
 alias RGB = (Int, Int, Int)
-alias KeyValue = (String, Any)
+alias KeyValue<V> = (String, V)
 ```
 
 ### Вложенные структуры
 
 ```efen
-alias UserData = [String: Any]
-alias Config = [String: [String: Any]]
+alias UserData = [String: String]
+alias Config = [String: [String: String]]
 alias NestedList<T> = [T | [T]]
 ```
 
@@ -241,7 +241,7 @@ alias ValidationResult = (Bool, [String])
 ```efen
 alias SuccessCallback<T> = (T) -> Void
 alias ErrorCallback = (Error) -> Void
-alias CompletionHandler = (ValueOrError<Any>) -> Void
+alias CompletionHandler<T> = (ValueOrError<T>) -> Void
 
 class HTTPClient {
     fn get(url: String, onSuccess: SuccessCallback<String>, onError: ErrorCallback) {
@@ -253,8 +253,14 @@ class HTTPClient {
 ### Состояние приложения
 
 ```efen
-alias AppState = [String: Any]
-alias Action = (String, [String: Any])
+variant StateValue {
+    number { let value: Int }
+    text { let value: String }
+    flag { let value: Bool }
+}
+
+alias AppState = [String: StateValue]
+alias Action = (String, [String: StateValue])
 alias Reducer = (AppState, Action) -> AppState
 alias Middleware = (AppState, Action) -> Action
 
@@ -276,8 +282,16 @@ alias HostPort = (String, Int)
 alias Headers = [String: String]
 alias QueryParams = [String: String]
 
-alias HTTPConfig = [String: Any]
-alias DatabaseConfig = [String: Any]
+struct HTTPConfig {
+    var address: HostPort
+    var headers: Headers
+    var query: QueryParams
+}
+
+struct DatabaseConfig {
+    var address: HostPort
+    var name: String
+}
 ```
 
 ### Математические типы
@@ -299,7 +313,7 @@ alias UnaryOp = (Float) -> Float
 
 ```efen
 alias UserID = String
-alias User = [String: Any]
+alias User = [String: String]
 alias UserMap = [UserID: User]
 
 alias UserHandler = (User) -> Void
@@ -499,7 +513,7 @@ class Tree {
 5. **Используйте для сложных типов**
    ```efen
    // ✅ Хорошо: упрощает сложный тип
-   alias ValidationResult = (Bool, [String], [String: Any])
+   alias ValidationResult = (Bool, [String], [String: String])
 
    // ❌ Плохо: слишком простой тип
    alias MyInt = Int
