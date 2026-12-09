@@ -109,7 +109,7 @@ Throwable                      контракт: reason(), трассы
 
   ```efen
   class ParseError: Exception {
-      var source: Reason                      // поле формы → .user, свой файл → .program
+      var source: Reason = .unknown           // поле формы → .user, свой файл → .program
       fn reason -> Reason nofail {
           return source
       }

@@ -179,7 +179,7 @@ variant epoll_data_t {
 доказательства живого случая — ошибка. Поле случая читается через имя случая: `data.u64`. Метки в байтах нет,
 поэтому живой случай компилятор узнаёт одним из трёх путей:
 
-1. Условие на внешней структуре, которая держит и метку, и `union`. Условие — любое выражение по полям, как
+1. Строка `invariants` внешней структуры, которая держит и метку, и `union`. Условие — любое выражение по полям, как
    диапазон у [`MapResult`](memory/system.md#вариант-в-одно-слово). Это заполняет человек:
 
    ```c
@@ -193,7 +193,11 @@ variant epoll_data_t {
    @abi(c)
    struct Value {
        var kind: Int32
-       var value: Value_value { kind == 1 ==> value is .number, kind == 2 ==> value is .text }
+       var value: Value_value
+       invariants {
+           kind == 1 ==> value is .number
+           kind == 2 ==> value is .text
+       }
    }
    ```
 
