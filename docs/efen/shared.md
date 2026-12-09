@@ -1067,7 +1067,7 @@ projection Consumer for Ring {
 ```
 
 Обе проекции называют область под `var`, поэтому их объявляет код `layout` структуры `Store`. Число ячеек задаёт
-условие поля `cells` в `Store`: `value.count == capacity`.
+строка `invariants` структуры `Store`: `cells == null || cells!.count == capacity`.
 
 В разделе поля номер `i` из диапазона означает ячейку `cells[i % cells.count]`. Для диапазона внутри `0 ..< cells.count`
 это обычный индекс; здесь номерами служат значения счётчиков, а `cells.count == capacity`. Компилятор доказывает, что

@@ -36,10 +36,14 @@
 ```efen
 private layout<T: Movable> {
     public struct Vector {
-        var items: own Area<T>? = null { value == null || value.count == capacity }
+        var items: own Area<T>? = null
         var capacity: Int = 0 { value >= 0 }
-        var count: Int = 0 { value >= 0 && value <= capacity }
-        invariants { items == null || items!.initialized == count }
+        var count: Int = 0 { value >= 0 }
+        invariants {
+            count <= capacity
+            items == null || items!.count == capacity
+            items == null || items!.initialized == count
+        }
         set Elements: items[_]
     }
 }
@@ -50,7 +54,7 @@ private layout<T: Movable> {
 видна из владения: в пути `list.Nodes` называет узлы, которыми владеет `list`. Строка `set` в теле структуры — другая
 строка: она берёт пути, относится к одному значению и говорит, где лежат элементы коллекции. У вектора это слоты
 области (`set Elements: items[_]`), и `v[_]` значит `v.Elements`
-([множества и области](declaration.md#множества-и-области), правила 14 и 15). Число слотов области задаёт её владелец (`value.count == capacity`). Какие слоты заняты, говорит
+([множества и области](declaration.md#множества-и-области), правила 14 и 15). Число слотов области задаёт её владелец (`items == null || items!.count == capacity` в `invariants`). Какие слоты заняты, говорит
 инвариант владельца через призрачное свойство `items.initialized`: заняты слоты `0 ..< items.initialized`. Есть ещё два объявления: `set area X: T` объявляет множество независимых областей (участки
 менеджера памяти), `one X` объявляет один экземпляр на поток
 ([множества и области](declaration.md#множества-и-области)).
@@ -63,7 +67,7 @@ private layout<T: Movable> {
 | `own Nodes.Item` | исключительное владение узлом | `var next: own Nodes.Item? = null` |
 | `anchor Nodes.Item` | якорь: владение узлом, на который указывают другие поля | `var head: anchor Nodes.Item? = null` |
 | `read<list> Nodes.Item` | указатель на узел списка `list` | `fn after(list: read List, node: read<list> Nodes.Item)` |
-| `Area<T>` | область целиком | `var items: own Area<T>? = null { value == null \|\| value.count == capacity }` |
+| `Area<T>` | область целиком | `var items: own Area<T>? = null` и в `invariants` `items == null \|\| items!.count == capacity` |
 | `T.Pointer` | указатель на значение типа `T`, в том числе на слот области | `-> read<v> T.Pointer` |
 | `Block.data.Item` | слот области-поля `data` структуры `Block` | `-> own Block.data.Item?` |
 | `Nodes<Int>.Item` | узел множества `layout` с параметром, названный снаружи | `-> anchor Nodes<T>.Item` |

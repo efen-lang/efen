@@ -1,8 +1,12 @@
 private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct FixedArray {
-        var items: own Area<T>? = null { (value == null) == (count == 0) && (value == null || value.count == count) }
+        var items: own Area<T>? = null
         var count: Int = 0 { value >= 0 }
-        invariants { items == null || items!.initialized == count }
+        invariants {
+            (items == null) == (count == 0)
+            items == null || items!.count == count
+            items == null || items!.initialized == count
+        }
         set Elements: items[_]
     }
 }

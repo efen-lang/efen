@@ -87,8 +87,9 @@ layout<K: Hashable, V: Movable>: lists::Lists<Entry<K, V>> {     // расшир
     public struct Lru {
         DoublyList<Entry>                                // значение базовой структуры первым полем
         var buckets: Int = 0 { value >= 0 }
-        var table: own Area<Bucket>? = null { value == null || value.count == buckets }
+        var table: own Area<Bucket>? = null
         invariants {                                     // на узел указывает только корзина его ключа
+            table == null || table!.count == buckets
             table == null || table!.initialized == buckets
             forall i in 0 ..< buckets: table![i].node == null || hash(table![i].node!.value.key) % buckets == i
         }

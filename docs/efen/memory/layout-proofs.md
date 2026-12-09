@@ -876,8 +876,11 @@ layout<A: Allocator = memory::Automatic> {
 
     struct Table {
         var size: Int = BUCKETS { value > 0 }
-        var buckets: own Area<Bucket>? = null { value == null || value.count == size }
-        invariants { buckets == null || buckets!.initialized == size }
+        var buckets: own Area<Bucket>? = null
+        invariants {
+            buckets == null || buckets!.count == size
+            buckets == null || buckets!.initialized == size
+        }
     }
 }
 

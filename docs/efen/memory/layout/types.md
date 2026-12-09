@@ -25,7 +25,7 @@
 | `anchor Nodes.Item` | якорь: владение элементом, на который указывают хранимые указатели (раздел 3.1) | `var head: anchor Nodes.Item? = null` |
 | `edit Nodes.Item`, `mut Nodes.Item` | указатель-параметр с правом записи, которое на время вызова выдаёт вызывающий (раздел 8.2) | `fn setPrev(a: Nodes.Item, b: edit Nodes.Item)` |
 | `read<list> Nodes.Item` | указатель на элемент структуры `list`; так же пишутся `edit<list>` и `mut<list>` (раздел 4.1, правило 4) | `fn first(list: read List) -> read<list> Nodes.Item?` |
-| `Area<T>` | область: подряд целое число значений `T`; длины не хранит, её называет условие владельца; хранится под `own` (раздел 3.4) | `var items: own Area<T>? = null { value == null \|\| value.count == capacity }` |
+| `Area<T>` | область: подряд целое число значений `T`; длины не хранит, её называет условие владельца; хранится под `own` (раздел 3.4) | `var items: own Area<T>? = null`, в `invariants` `items == null \|\| items!.count == capacity` |
 | `Area<T, align: N>` | область, начало которой кратно `N` | `inline slots: Area<Slot, align: LINE>` |
 | `T.Pointer` | указатель на значение типа `T`, в том числе на слот области `Area<T>`; вне кода `layout` только с источником (раздел 4.5) | `fn at(v: read Vector<T>, i: Int) -> read<v> T.Pointer` |
 | `Block.data.Item` | слот области-поля `data`, названный через структуру; под `own` это выданный слот или диапазон (раздел 3.5) | `fn acquire(pool: mut Pool) -> own Block.data.Item?` |

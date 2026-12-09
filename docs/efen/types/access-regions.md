@@ -1765,11 +1765,15 @@ a.remove(n!)                                      // ошибка: remove ждё
 ```efen
 private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct FixedVector {
-        let items: own Area<T>? { value == null || value.count == capacity }   // задаётся при создании значения FixedVector
+        let items: own Area<T>?                  // задаётся при создании значения FixedVector
         let capacity: Int
-        var count: Int = 0 { value >= 0 && value <= capacity }
+        var count: Int = 0 { value >= 0 }
         set Elements: items[_]
-        invariants { items == null || items!.initialized == count }
+        invariants {
+            count <= capacity
+            items == null || items!.count == capacity
+            items == null || items!.initialized == count
+        }
     }
 }
 

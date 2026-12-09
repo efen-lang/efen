@@ -124,8 +124,10 @@ layout {
    (`AllocatorType<Recent.Item>`), вызывает ошибку. Приведение между двумя непересекающимися множествами с
    владельцами (`Tasks` и `Timers` над `Task`) требует у обоих одной стратегии, иначе вызывает ошибку: память
    элемента возвращается аллокатору, который её выдал.
-3. Число слотов области задаёт её владелец условием у поля (`value.count == capacity`) или строка `invariants`
-   вида (`slots.count == PAYLOAD / SIZES[sizeClass]`). Размер области в байтах называет свойство `x.size`; то же
+3. Число слотов области задаёт её владелец: константой в условии у поля (`value.count == CLASSES`) или строкой
+   `invariants`, когда число — другое поле (`items == null || items!.count == capacity`) или выражение вида
+   (`slots.count == PAYLOAD / SIZES[sizeClass]`); условие у поля другого значения не читает
+   ([условия](../../conditions.md)). Размер области в байтах называет свойство `x.size`; то же
    число даёт `sizeOf(x)`. У области, слоты которой имеют один размер, он равен `x.count * sizeOf(x.Item)`.
    Владелец области с разным шагом задаёт условием её размер: `value.size == bytes` (раздел 2.6).
 4. Слот области хранит значение: `table[i].size = 16` пишет поле слота `i`. Каждое обращение к слоту FLOW
@@ -148,7 +150,7 @@ layout {
    `Area` тоже имеет динамический размер. `x.size` и `sizeOf(x)` у значения `x` вычисляются из числа слотов,
    которое называет владелец (правило 3).
 10. Область живёт полем структуры, которая хранит её длину. Область верхнего уровня — поле `own Area<T>?` с
-    условием длины: `var items: own Area<T>? = null { value == null || value.count == capacity }`. Область
+    строкой длины в `invariants`: `var items: own Area<T>? = null` и `items == null || items!.count == capacity`. Область
     появляется только двумя путями: видом сырой памяти, которую код владельца взял у аллокатора
     (`let memory = A.allocate(size: n * sizeOf(T), aligned: alignOf(T))`, затем
     `let fresh: Area<T> = memory as Area<T> { value.count == n }`), или полем `inline`. Конструктора, который
@@ -315,13 +317,14 @@ layout {
     }
 
     public struct Cache {
-        var buckets: own Area<Bucket>? = null { value == null || value.count == capacity }
+        var buckets: own Area<Bucket>? = null
         var capacity: Int = 0 { value >= 0 }
         var newest: Recent.Item? = null
         var oldest: Recent.Item? = null
         var pinned: Pinned.Item? = null
 
         invariants {
+            buckets == null || buckets!.count == capacity
             buckets == null || capacity > 0
             forall e in Buckets:
                 Buckets.chain(from: buckets![e.key % capacity].head, by: Entry.next, until: null).contains(e)
@@ -594,12 +597,15 @@ var list = List()                 // значение, как Int
        generic indirection: Array.Indirection = .direct
 
        #if indirection == .indirect
-           var items: own Area<T.Pointer>? = null { value == null || value.count == count }
+           var items: own Area<T.Pointer>? = null
        #else
-           var items: own Area<T>? = null { value == null || value.count == count }
+           var items: own Area<T>? = null
        #endif
        var count: Int = 0 { value >= 0 }
-       invariants { items == null || items!.initialized == count }
+       invariants {
+           items == null || items!.count == count
+           items == null || items!.initialized == count
+       }
    }
    ```
 
@@ -617,10 +623,14 @@ var list = List()                 // значение, как Int
 ```efen
 private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct Vector {
-        var items: own Area<T>? = null { value == null || value.count == capacity }
+        var items: own Area<T>? = null
         var capacity: Int = 0 { value >= 0 }
-        var count: Int = 0 { value >= 0 && value <= capacity }
-        invariants { items == null || items!.initialized == count }
+        var count: Int = 0 { value >= 0 }
+        invariants {
+            count <= capacity
+            items == null || items!.count == capacity
+            items == null || items!.initialized == count
+        }
         set Elements: items[_]
     }
 }

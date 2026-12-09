@@ -51,11 +51,15 @@
 ```efen
 layout {
     struct Vector {
-        var items: own Area<Item>? { value == null || value.count == capacity }
+        var items: own Area<Item>?
         var capacity: Int { value >= 0 }
-        var count: Int { value >= 0 && value <= capacity }
+        var count: Int { value >= 0 }
         set Elements: items[_]                   // элементы массива — слоты области; `v[_]` — это `v.Elements`
-        invariants { items == null || items!.initialized == count }
+        invariants {
+            count <= capacity
+            items == null || items!.count == capacity
+            items == null || items!.initialized == count
+        }
     }
 }
 ```

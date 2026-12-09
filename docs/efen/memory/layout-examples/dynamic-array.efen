@@ -1,9 +1,14 @@
 private layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct Vector {
-        var items: own Area<T>? = null { (value == null) == (capacity == 0) && (value == null || value.count == capacity) }
+        var items: own Area<T>? = null
         var capacity: Int = 0 { value >= 0 }
-        var count: Int = 0 { value >= 0 && value <= capacity }
-        invariants { items == null || items!.initialized == count }
+        var count: Int = 0 { value >= 0 }
+        invariants {
+            (items == null) == (capacity == 0)
+            count <= capacity
+            items == null || items!.count == capacity
+            items == null || items!.initialized == count
+        }
         set Elements: items[_]
     }
 }

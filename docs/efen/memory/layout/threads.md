@@ -215,8 +215,11 @@ fn peek(jobs: mut Jobs) -> Int requires jobs.mutex is Mutex.Free {
 layout<T: Movable, A: Allocator = memory::Automatic> {
     public struct Store {
         let capacity: Int { value > 0 }
-        var cells: own Area<T>? = null { value == null || value.count == capacity }
-        invariants { cells == null || cells!.initialized == capacity }
+        var cells: own Area<T>? = null
+        invariants {
+            cells == null || cells!.count == capacity
+            cells == null || cells!.initialized == capacity
+        }
     }
 }
 
