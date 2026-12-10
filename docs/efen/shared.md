@@ -180,7 +180,7 @@ fn race(db: mut sqlite3, q: read String) {
 ни заимствованным именем), в тело `offload`, в поле `shared` и в объект `shared layout`. По умолчанию тип свободен.
 `ThreadBound` — встроенный пустой контракт ([контракты](runtime/built-in-contracts.md#threadbound)).
 
-Соответствие вычисляется, как у [`ImplicitlyDestroyable`](disposable.md#implicitlydestroyable). Тип — `ThreadBound`,
+Соответствие вычисляется по объявлению. Тип — `ThreadBound`,
 если у него есть поле, элемент, захват замыкания или поле `layout` типа `ThreadBound`: заимствование `read T` или
 `edit T`, зависимость `mut U` или `read U`, значение `own T`. Строку `conforms ThreadBound` пишет только тип, который
 привязан к потоку сам по себе, — обычно класс над внешним значением, но не только он.

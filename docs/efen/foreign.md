@@ -358,7 +358,7 @@ const SQLITE_STATIC: sqlite3_destructor_type = null // макрос ((sqlite3_de
     nocontext {
         @constructor fn sqlite3_open(filename: read CString, self: &out Self?) -> Int32
         @destructor own fn sqlite3_close_v2 -> Int32                                     // неявный деструктор
-        @destructor own fn sqlite3_close -> Int32           // никогда не неявный
+        own fn sqlite3_close -> Int32                       // обычный метод: закрывает только при SQLITE_OK
             ensures taken(self) == (result == SQLITE_OK)
         private read fn sqlite3_errmsg -> read<self.errmsg> CString
     }
@@ -396,10 +396,10 @@ const SQLITE_STATIC: sqlite3_destructor_type = null // макрос ((sqlite3_de
 - `@abi(c) class sqlite3` без `@c` — непрозрачная структура C, сырое значение — указатель `sqlite3*`. `self` метода
   стоит на позиции C: без записи первым, иначе там, где его написали (`mut fn fputs(text: read CString, self)`).
   `@c("pthread_t")` у класса называет typedef: сырое значение — `pthread_t`, и пустого значения у него нет.
-- Деструкторы — `@destructor` у методов ([внешние деструкторы](disposable.md#внешние-деструкторы)). Неявный —
-  единственный безусловный, не `explicit`: его вызывает компилятор, когда владеющий хендлер выходит из области, в
-  том числе при исключении. `sqlite3_close` забирает хендлер только при `SQLITE_OK`: при `SQLITE_BUSY` соединение
-  живо. Это условное владение объектом вызова; неявным такой деструктор не бывает, его вызывают на слоте:
+- Деструктор — `@destructor` у одного метода ([внешние деструкторы](disposable.md#внешние-деструкторы)): у класса он
+  ровно один. Неявный вызывает компилятор, когда владеющий хендлер выходит из области, в том числе при исключении.
+  Другие способы закрыть хендлер — обычные методы `own fn`. `sqlite3_close` забирает хендлер только при
+  `SQLITE_OK`: при `SQLITE_BUSY` соединение живо. Это условное владение объектом вызова; его вызывают на слоте:
   `db.sqlite3_close()`.
 - `self: &out Self?` — выходной параметр: C кладёт новый хендлер в переменную вызывающего на каждом возврате, при
   отказе — `NULL`; вызывающий проверяет переменную. Аргумент пишется `self: &out s`. Так же устроен `posix_memalign(memptr: &out Pointer?, …)` в
@@ -506,7 +506,7 @@ public fn prepareFirst(db: mut sqlite3, script: read String, next: &out Int) -> 
             ensures written(self) == (result == 0)
             ensures taken(start) == (result == 0)
         model { if result == 0 { self.start = take start } }
-        @destructor(explicit) own fn pthread_join(value: &out Pointer? = null) -> Int32
+        own fn pthread_join(value: &out Pointer? = null) -> Int32
         own fn pthread_detach -> Int32
     }
 }
@@ -872,14 +872,14 @@ ELF; на macOS и Windows библиотека берёт `malloc` своей �
 - `@c("прототип")`, `@symbol("имя")`, опция модуля `targets` и отпечаток цели;
 - `&out T?` для `T**`, записанная на каждом возврате; аргумент `&out x` у параметра `&out`;
 - `@abi(c) class` и `@c("имя")` у класса, `representation Raw<I>`, `representation Packed<I>`, объявление
-  `type Option<T> { representation Raw<I>; null: c }`;
+  `type Optional<T> { representation Raw<I>; null: c }`;
 - `self` в списке параметров и с регистром (`@in(rdi) self`), `self: &out Self?`, `self: &out Self`, строки `ensures written(self) == (посылка)`,
   `ensures written(p) == (посылка)`, `ensures taken(self) == (посылка)`, метка `self:` у вызова конструктора;
 - массивы `mut [T?]` и `&out [T]` со строкой `ensures written(…)` у конструктора, `tail: &out read<sql.*> CString? = null`,
   `= null` у параметра `mut Pointer?` и `&out Pointer?` функции без тела;
 - блок объявлений в теле класса, блок `layout` в теле класса, интерфейса и контракта, блок `model`, `forall x in
   collection:`, `shared layout`;
-- `Self(raw:)`, `@destructor(explicit)`, несколько ролей `@destructor` у класса, контракты `ImplicitlyDestroyable` и
+- `Self(raw:)`, `@destructor(explicit)`, контракты `ImplicitlyDestroyable` и
   `ThreadBound`;
 - `@fill` и тип C после него;
 - `CString`, `CChar`, `CLong`, `CULong`;
