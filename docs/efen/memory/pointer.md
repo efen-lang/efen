@@ -930,7 +930,7 @@ fn smallFree(memory: own Pointer?) {
   покрывает: `into: Pointer` и `requires into.size >= size`. Параметр без такого условия объявляется
   `p: &out Pointer? = null` (у C `void**`) или `p: mut Pointer? = null` (у C `void*`) только с этим умолчанием:
   аргумент передать нельзя, C получает `NULL`, и ничего не записывается. Так объявлен лишний параметр
-  деструктора `pthread_join(value: &out Pointer? = null)`
+  метода `pthread_join(value: &out Pointer? = null)`
   ([внешние деструкторы](../disposable.md#внешние-деструкторы)). Результат `-> own Pointer?` такая функция
   объявляет свободно: объявление без тела стоит на месте тела, и FLOW доказывает вызывающий код от него.
 - Приведение `(address(m) & ~(BLOCK - 1)) as read<pool> Blocks.Item` пишет код `layout` множества `Blocks`. `BLOCK`

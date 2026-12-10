@@ -69,7 +69,7 @@ var full = "${name}!"        // ошибка сборки: новая строк
 
 ```efen
 read fn hasValue -> Bool nothrows
-read fn unwrap -> &read<self.value> T throws only MissingOptionalError
+Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptionalError
     ensures throws MissingOptionalError <==> !hasValue()
 ```
 
@@ -88,8 +88,8 @@ read fn unwrap -> &read<self.value> T throws only MissingOptionalError
 | `+` `-` `*` `/` `%`, унарный `-` | `lang::Number` | Аргументы только читаются; результат — новое значение во владении вызывающего. Реализуют только `lang::`, рантайм и std |
 | `v[i]` у коллекции из библиотеки | `lang::Indexable` | `v.at(index: i)`. Член выбирает позиция, не шире права на объект вызова: чтение — `read`; запись (`v[i] = x`, `v[i] += x`, `v[i]++`, `v[i].f = x`, `&v[i]`, аргумент `edit` или `mut`, объект вызова метода с правом `edit` или `mut`, `v[i][] = x`, `swap`) — `edit`, если он есть, иначе `mut`; `take v[i]` — ошибка: элемент удаляет только явный вызов `v.remove(at: i)`, который требует `mut`. В обобщённом коде — самый узкий член, который даёт ограничение. Член возвращает ссылку: контракт пишет `&Access<self[index]> Item`, реализация `Vector` — ровно свой слот, `&Access<self.items![index]> T` ([ссылка в результате](../types/ownership.md#место-в-результате-функции)). Оператор — поле или элемент, `&` у него не пишут (`&v[i]` — ссылка, `let s = v[i]` — значение); прямой вызов, результат которого сохраняют, пишется с `&`: `let r = &v.at(index: 2)`. Ссылка из члена `edit` разрешает `mut` над значением слота, если запись не уничтожает объявленный элемент множества `v` ([права](../memory/memory-rules.md#права)). Граница — в контракте: `at` бросает только `BoundsError`, и ровно когда `!contains(index)` (у индекса `Int` — вне `0 ..< count`); FLOW видит это по `ensures` вызова |
 | `v[range]`, все восемь форм, у коллекции из библиотеки | `lang::Sliceable` | Компилятор приводит диапазон к `start ..< end` (`a + 1`, `b + 1` бросают `OverflowError`; открытая граница — `0` или `v.count` в момент вызова) и вызывает `v.slice(start:end:)`. Результат — ссылка на срез `Slice<T>` ровно на слоты `start ..< end`: контракт пишет `&Access<self[start ..< end]> Slice<Item>`, реализация `Vector` — `&Access<self.items![start ..< end]> Slice<T>`; срез хранит свою длину. `slice` бросает только `BoundsError`, и ровно когда нарушено `0 <= start <= end <= count` (`ensures` контракта) |
-| `v[] = x` | `lang::Appendable` | `v.append(value: x)` по правилам параметра `own`; `nothrows`. Член выбирает право на объект вызова: при праве `mut` это член `mut` (`Appendable.append`), при одном `edit` — член `edit`: у конкретного типа его реализацию (`LinkedList.append` объявлен `edit fn`), в обобщённом коде `RoomAppendable.append`, который требует `count < capacity` ([наследование контрактов](../contracts.md#наследование-контрактов)). В обходе той же коллекции, добавление которой может переместить элементы (`Vector`), `v[] = x`, после которого обход продолжается, требует заголовка `for x in joint mut v`, какой бы член ни выбрал объект вызова ([итератор как структура](../types/access-regions.md#итератор-как-структура)) |
-| `d[k]`, `d[k] = x` | `lang::KeyIndexable`, `lang::KeyInsertable` | `d[k]` — `d.at(key: k)`, результат `&Access<self[_]> V?`: ссылка на значение по ключу или «нет ссылки»; `d[k]` в позиции значения даёт `V?` — `null` или значение по правилу типа (`let age = ages["Alice"]` — `Int?`); остальные позиции записи — член `edit`, ключ должен быть. Присваивание `d[k] = x` — `d.insert(key: k, value: x)`; право вызова — из сигнатуры члена: `mut` у `KeyInsertable.insert`, `edit` у `RoomKeyInsertable.insert`. Когда у типа оба члена, присваивание берёт член с самым широким правом, которое даёт объект вызова. В обходе того же словаря, `insert` которого может перестроить таблицу, `d[k] = x`, после которого обход продолжается, требует заголовка `for x in joint mut d`, какой бы член ни выбрал объект вызова ([итератор как структура](../types/access-regions.md#итератор-как-структура)). Запись по существующему ключу в других позициях идёт через член `edit` у `at(key:)`. Прежнее значение отбрасывается и требует `V: ImplicitlyDestroyable` |
+| `v[] = x` | `lang::Appendable` | `v.append(value: x)` по правилам параметра `own`; `nothrows`. Член выбирает право на объект вызова: при праве `mut` это член `mut` (`Appendable.append`), при одном `edit` — член `edit`: у конкретного типа его реализацию (`LinkedList.append` объявлен `edit fn`), в обобщённом коде `RoomAppendable.append`, который требует `count < capacity` ([наследование контрактов](../contracts.md#наследование-контрактов)). Если тип `v` или его ограничение соответствует `lang::Growable`, право на `v` — `mut` и `requires count < capacity` члена `edit` доказан по `ensures` `grow` и прототипам внутри `x`, порядок меняется обязательно: `v.grow()` выполняется до вычисления `x`, и `x` добавляется членом `edit`; иначе действует обычный порядок ([условия и последствия](../functions.md#рост-до-значения)). В обходе той же коллекции, добавление которой может переместить элементы (`Vector`), `v[] = x`, после которого обход продолжается, требует заголовка `for x in joint mut v`, какой бы член ни выбрал объект вызова ([итератор как структура](../types/access-regions.md#итератор-как-структура)) |
+| `d[k]`, `d[k] = x` | `lang::KeyIndexable`, `lang::KeyInsertable` | `d[k]` — `d.at(key: k)`, результат `&Access<self[_]> V?`: ссылка на значение по ключу или «нет ссылки»; `d[k]` в позиции значения даёт `V?` — `null` или значение по правилу типа (`let age = ages["Alice"]` — `Int?`); остальные позиции записи — член `edit`, ключ должен быть. Присваивание `d[k] = x` — `d.insert(key: k, value: x)`; право вызова — из сигнатуры члена: `mut` у `KeyInsertable.insert`, `edit` у `RoomKeyInsertable.insert`. Когда у типа оба члена, присваивание берёт член с самым широким правом, которое даёт объект вызова. У `lang::KeyGrowable` под правом `mut` при выполненных условиях порядок меняется обязательно: `d.grow()` выполняется до вычисления `x`, и `x` вставляется членом `edit` ([условия и последствия](../functions.md#рост-до-значения)). В обходе того же словаря, `insert` которого может перестроить таблицу, `d[k] = x`, после которого обход продолжается, требует заголовка `for x in joint mut d`, какой бы член ни выбрал объект вызова ([итератор как структура](../types/access-regions.md#итератор-как-структура)). Запись по существующему ключу в других позициях идёт через член `edit` у `at(key:)`. Прежнее значение отбрасывается и требует `V: ImplicitlyDestroyable` |
 | литерал `[a, b, c]` | — | Тип литерала — `Array` рантайма, который назван в конфигурации программы ([конфигурация сборки](../build-config.md)). Компилятор создаёт этот `Array` на месте литерала и выбирает, где лежит его память: на стеке, в куче или в образе программы для постоянных данных. Контракта нет |
 | `copy x` | `lang::Copyable` | Источник только читается; результат независим от источника ([контракты](value-operations.md#оператор-copy)) |
 | `clone x` | `lang::Cloneable` | Источник только читается; данные в куче становятся общими, их владение доказано счётчиком или layout ([контракты](value-operations.md#оператор-clone)) |
@@ -97,7 +97,9 @@ read fn unwrap -> &read<self.value> T throws only MissingOptionalError
 
 `v[i] = x`, `d[k] = x` и `v[] = x` — присваивания: `x` вычисляется раньше объекта вызова, индекса и ключа, затем
 выполняется вызов (`at`, `insert`, `append`); в `v.append(x)` объект вызова вычисляется первым, как в любом вызове
-([порядок присваивания](../operators.md#порядок-вычисления-присваивания)).
+([порядок присваивания](../operators.md#порядок-вычисления-присваивания)). Исключение — `v[] = x` и `d[k] = x` у
+`Growable` и `KeyGrowable` под правом `mut`: объект вызова, ключ, `grow`, затем `x`
+([рост до значения](../functions.md#рост-до-значения)). Прямой вызов `v.append(x)` не переставляется.
 
 У `Area<T>` `[i]` и `[range]` встроены; `Area` длины не хранит, и каждый доступ к нему доказывает FLOW по коду
 владельца; `area[a ..< b]` даёт ссылку на отрезок `Slice<T>`, которая хранит его длину, и доступ через срез без доказательства
@@ -179,10 +181,20 @@ contract RoomAppendable<Item> : Appendable<Item>, Reservable {
         ensures count == previous(count) + 1
 }
 
+contract Growable<Item> : RoomAppendable<Item> {
+    mut fn grow nothrows
+        ensures capacity > count && count == previous(count)
+}
+
 contract RoomKeyInsertable<Key, Value> : KeyInsertable<Key, Value>, Reservable {
     edit<self.count, self[_]> fn insert(key: own Key, value: own Value) -> own Value? nothrows
         requires count < capacity
         ensures self.count <= previous(self.count) + 1 && self.capacity == previous(self.capacity)
+}
+
+contract KeyGrowable<Key, Value> : RoomKeyInsertable<Key, Value> {
+    mut fn grow nothrows
+        ensures capacity > count && count == previous(count)
 }
 
 contract KeyIndexable<Key, Access Value> {
@@ -219,9 +231,13 @@ contract KeyRemovable<Key, Value> {
 — только названные части; индексы в пути читаются на входе в вызов.
 
 `reserve(room:)` контракта `Reservable` даёт место ещё для `room` элементов. В это место член `append` с правом `edit`
-контракта `RoomAppendable` добавляет элемент, не двигая слотов: он требует `count < capacity` и пишет только `count`
-и слот `self[count]`. `RoomKeyInsertable` даёт то же словарю. `KeyRemovable.remove(key:)` удаляет значение по
-ключу и возвращает его, `null` — если ключа не было. `CountedIterator` — `ValueIterator`, который знает число оставшихся значений, `remaining`.
+контракта `RoomAppendable` добавляет элемент, не двигая слотов: он требует `count < capacity` и пишет только `count` и
+слот `self[count]`. `RoomKeyInsertable` даёт то же словарю. `grow` контракта `Growable` даёт место ещё хотя бы для
+одного элемента, не меняя `count`; по его `ensures` компилятор строит `x` в `v[] = x` сразу в новом слоте
+([рост до значения](../functions.md#рост-до-значения)). Список, у которого места заранее нет, может держать в `grow`
+запасной узел: после `grow` его `capacity` — `count + 1`. `KeyGrowable` даёт то же словарю. `KeyRemovable.remove(key:)`
+удаляет значение по ключу и возвращает его, `null` — если ключа не было. `CountedIterator` — `ValueIterator`, который
+знает число оставшихся значений, `remaining`.
 
 Тел по умолчанию контракты не дают. Добавление нескольких элементов сразу каждая коллекция, которая
 соответствует `Appendable`, пишет в своей стратегии в трёх формах; место под все элементы она берёт один раз,

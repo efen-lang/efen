@@ -87,14 +87,16 @@ contract ImplicitlyDestroyable {
   ошибка компиляции. Обобщённый метод, который уничтожает элемент, не возвращая его, пишет
   `requires T conforms ImplicitlyDestroyable`.
 
-Порядок уничтожения у класса: сначала все пользовательские деструкторы, от наследника к базе, затем внутренние этапы
-`dispose`, затем поля, затем память (`deallocate` аллокатора). У структуры `dispose` один
-([освобождение структуры](../disposable.md#освобождение-структуры-disposable)).
+Порядок уничтожения у класса: сначала все пользовательские деструкторы, от наследника к базе, затем один `dispose`
+фактического класса ([Disposable](#disposable)), затем поля, затем память (`deallocate` аллокатора). У структуры
+`dispose` один ([освобождение структуры](../disposable.md#освобождение-структуры-disposable)).
 
 ## Disposable
 
 Контракт `lang::` с атрибутом `@family`: низкоуровневый этап освобождения ресурсов. `dispose` вызывает только
-уничтожение значения; обычным вызовом он не вызывается и исключений не бросает. У структуры его пишет стратегия:
+уничтожение значения; обычным вызовом он не вызывается и исключений не бросает. У класса строку `conforms Disposable`
+пишет только корень иерархии; наследник может переопределить `dispose`, и уничтожение вызывает один `dispose`
+фактического класса, а не цепочку по уровням. У структуры его пишет стратегия:
 `implements Disposable` и тело `fn dispose` ([освобождение структуры](../disposable.md#освобождение-структуры-disposable)).
 
 ```efen
@@ -304,8 +306,9 @@ contract ClassOf<Source> {
 
 - `for Source` называет целью стратегии параметр-тип контракта
   ([строка `for P`](../contracts.md#цель-стратегии-строка-for-p)).
-- `lang::typeOf(e)` — класс объекта `e`. В условиях он означает терм случая, по которому FLOW читает ветви:
-  `typeOf(e) <= T` — проверка диапазона номеров для класса `T` и принадлежность для интерфейса `T`. Это единственное
+- `lang::typeOf(e)` — общий терм «случай значения» `e`, один для классов, вариантов и `enum`: FLOW знает случаи, а
+  не классы, и читает по этому терму ветви. У объекта класса случай — его класс; `typeOf(e) <= T` — проверка
+  диапазона номеров для класса `T` и принадлежность для интерфейса `T`. Второго имени у терма нет. Это единственное
   правило, которое FLOW нужно для этих контрактов; в коде `typeOf` не вызывают.
 - `ensures` стоит в контракте. FLOW доказывает его на теле каждой стратегии, когда компилирует её код, и пользуется
   доказанным фактом в каждой проверке. Стратегии доказывают его из примитивов `lang`, у которых то же условие; эти
@@ -369,11 +372,13 @@ contract Callable<F: FunctionType> {
 
 ```efen
 read fn hasValue -> Bool nothrows
-read fn unwrap -> &read<self.value> T throws only MissingOptionalError
+Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptionalError
     ensures throws MissingOptionalError <==> !hasValue()
 ```
 
 - `x != null` — `x.hasValue()`, `x!` — `x.unwrap()`, `if let` — `hasValue`, затем `unwrap`.
+- `unwrap` берёт право параметром `Access`: ссылка на значение несёт право, с которым взят опциональный слот. Под
+  `edit o` запись `o!.name = "b"` — запись в значение, под `read o` — ошибка.
 - Разворачивание по ожидаемому типу даёт одна стратегия `OptionalOrThrow` — псевдоним значения; копию копируемого
   значения даёт общее правило при связывании:
 
@@ -390,25 +395,70 @@ static fn coerce(value: read T?) -> read<value!> T throws MissingOptionalError
 
 ```efen
 contract Generator<Yielded, Completed> {
-    mut fn next -> own GeneratorStep<Yielded, Completed>        // только до завершения
-    mut fn takeResult -> own Completed                          // только после завершения
+    state Run {
+        initial Suspended
+        Completed
+        Failed
+        Drained
+    }
+
+    mut fn next -> own GeneratorStep<Yielded, Completed>
+        requires self is Run.Suspended
+        ensures match result {
+            .yielded: self is Run.Suspended
+            .completed: self is Run.Completed
+        }                                                       // выход исключением: self is Run.Failed
+    mut fn takeResult -> own Completed
+        requires self is Run.Completed
+        ensures self is Run.Drained
+    own fn close                                                // закрывает досрочно: выполняет живые defer
 }
 
 contract ResumableGenerator<Yielded, Resumed, Completed> {
+    state Run {
+        initial NotStarted
+        Suspended
+        Completed
+        Failed
+        Drained
+    }
+
     mut fn start -> own GeneratorStep<Yielded, Completed>
+        requires self is Run.NotStarted
+        ensures match result {
+            .yielded: self is Run.Suspended
+            .completed: self is Run.Completed
+        }                                                       // выход исключением: self is Run.Failed
     mut fn next(value: own Resumed) -> own GeneratorStep<Yielded, Completed>
+        requires self is Run.Suspended
+        ensures match result {
+            .yielded: self is Run.Suspended
+            .completed: self is Run.Completed
+        }                                                       // выход исключением: self is Run.Failed
     mut fn takeResult -> own Completed
+        requires self is Run.Completed
+        ensures self is Run.Drained
+    own fn close                                                // закрывает досрочно: выполняет живые defer
 }
 ```
 
-- Итог отдаёт только `takeResult`: у шага `.completed` поля итога нет. `next` и `start` требуют (`requires`), чтобы
-  генератор не завершился, `takeResult` — чтобы завершился.
+- Порядок вызовов — состояния типа: блок `state` в контракте разрешён, и тип, который соблюдает контракт, обязан
+  реализовать его состояния ([типы-состояния](../types/typestate.md#контракты)). `next` и `start` требуют
+  приостановленного (у `start` — ещё не начатого) генератора, `takeResult` — завершённого и переводит его в `Drained`.
+- Итог отдаёт только `takeResult`: у шага `.completed` поля итога нет.
 - `start()` у генератора без `resume` — ошибка компиляции.
 - Генератор возвращает итератор — `mut`-объект. Право в заголовке `for` относится только к тому,
   что генератор захватывает: `for x in read g`. Позицию обход держит исключительно на время цикла: второй обход того
   же генератора внутри цикла — ошибка.
+- Исключение из тела выходит из `start` или `next` и оставляет генератор в `Run.Failed`; в `Failed` вызов `start`,
+  `next` и `takeResult` — ошибка. Переход действует при любом исключении тела, поэтому его задаёт правило контракта,
+  а не строка `ensures throws E ==> …`: она называет одно исключение из списка `throws`.
 - Уничтожение приостановленного генератора — `ImplicitlyDestroyable.destroy` его стратегии: оно выполняет живые
-  `defer`. Генератор, очистка которого у какого-либо `yield` может бросить, неявно не уничтожается.
+  `defer`. `close()` закрывает генератор досрочно и делает то же по вызову программы; у генератора с небросающей
+  очисткой это обычный метод `own`, а не второй деструктор. У генератора, очистка которого у какого-либо `yield`
+  может бросить, стратегии `ImplicitlyDestroyable` нет: `close()` — его явный деструктор, и программа закрывает
+  генератор, как любое значение с явным деструктором, `defer (take g).close()`; иначе ошибка компиляции
+  ([уничтожение генератора](../generators.md#уничтожение-приостановленного-генератора)).
 
 ## Allocatable
 

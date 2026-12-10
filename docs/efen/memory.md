@@ -173,9 +173,7 @@ fn example {
 
 ```efen
 class Box {
-    conforms Constructible
-
-    implements Disposable
+    conforms Constructible, Disposable
 
     var point: Point
 

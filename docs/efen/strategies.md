@@ -39,17 +39,21 @@ strategy Serialization for Drawable {
 Имя стратегии необязательно. Стратегия может явно соответствовать контракту времени компиляции:
 
 ```efen
-contract Coerce<Source> {
-    static fn coerce(value: own Source) -> Self
+contract Coerce<Access Source> {
+    static fn coerce(value: Access Source) -> Access<value> Self
 }
 
 strategy for UserId {
-    conforms Coerce<Int>
+    conforms Coerce<own Int>
     static fn coerce(value: own Int) -> UserId {
         return value.refine()
     }
 }
 ```
+
+Право, с которым приведение берёт источник, задаёт стратегия в строке `conforms`: `Coerce<own Int>` забирает
+значение, `Coerce<read T?>` только читает его и возвращает псевдоним места внутри `value`. Аргумент передаётся
+с этим правом по обычным правилам вызова.
 
 Безымянная стратегия обязана иметь цель `for Type`. Безымянная обобщённая стратегия объявляет свои параметры
 после слова `strategy`, как именованная, только без имени; имена в цели — это эти параметры:
@@ -423,7 +427,7 @@ strategy for Resolve<AllocatorType<let T>> {
 действует встроенное; оно не сравнивает обобщённые кандидаты по необъявленной
 «большей специализации».
 
-Автоматическое приведение ищет одну прямую стратегию `Coerce<Source>` для
+Автоматическое приведение ищет одну прямую стратегию `Coerce<Access Source>` для
 ожидаемого целевого типа. Цепочки `A -> B -> C` автоматически не строятся;
 несколько шагов программист вызывает явно.
 
@@ -433,7 +437,7 @@ strategy for Resolve<AllocatorType<let T>> {
 
 ```efen
 strategy OptionalOrThrow<T> for T {
-    conforms Coerce<T?>
+    conforms Coerce<read T?>
     static fn coerce(value: read T?) -> read<value!> T throws MissingOptionalError {
         return value!
     }

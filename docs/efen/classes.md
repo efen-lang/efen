@@ -599,8 +599,8 @@ class Counter {
 
 `readonly class` снаружи не меняется: поля поверхности — `let` типа `immutable T`, `shared`-типа или простого значения
 без кучи, методов поверхности с `edit`, `mut` и `own` нет (кроме конструктора и деструктора). Приватные поля `var` —
-скрытое состояние; их меняют методы класса, и наружу из него выходят значения, а не ссылки. Между потоками такой
-объект ходит по доказательству FLOW, а `shared readonly class` — без него. Правила —
+скрытое состояние; методы класса пишут его через скрытую проекцию, и наружу из него выходят значения, а не ссылки. Между
+потоками такой объект ходит по доказательству FLOW, а `shared readonly class` — без него. Правила —
 [неизменяемость](immutability.md#readonly-class).
 
 ```efen
@@ -608,13 +608,15 @@ readonly class Regex {
     let pattern: immutable String
     private var program: Program?
 
-    fn find(text: String) -> Match? {
-        self.compileIfNeeded()
-        return self.program!.run(text)
+    private hidden projection Cache for Self {
+        var program
     }
 
-    private mut fn compileIfNeeded {
-        if self.program == null { self.program = Program(self.pattern) }
+    fn find(text: String) -> Match? {                       // для вызывающего read
+        if self.program == null {
+            (self as Cache).program = Program(self.pattern)  // скрытая запись: edit на program
+        }
+        return self.program!.run(text)
     }
 }
 ```

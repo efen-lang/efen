@@ -506,8 +506,13 @@ public fn prepareFirst(db: mut sqlite3, script: read String, next: &out Int) -> 
             ensures written(self) == (result == 0)
             ensures taken(start) == (result == 0)
         model { if result == 0 { self.start = take start } }
-        own fn pthread_join(value: &out Pointer? = null) -> Int32
+        own fn pthread_join(value: &out Pointer? = null) -> Int32     // обычный метод: результат потока в value
         own fn pthread_detach -> Int32
+    }
+
+    @destructor(explicit)
+    own fn join {                               // деструктор: поток обязан быть дождан, результат не нужен
+        (take self).pthread_join()              // value: null
     }
 }
 
@@ -516,7 +521,7 @@ fn runJob(job: edit Job) throws ThreadError {
     let rc = Thread.pthread_create(self: &out t, attr: null, start: () -> Pointer? { job.run(); return null })
     if rc != 0 { throw ThreadError() }          // t не записан
     // print(job.count)                         // ошибка: t держит edit job в другом потоке
-    (take t).pthread_join()                     // обязателен на этом пути; заимствования кончились
+    (take t).join()                             // обязателен на этом пути; заимствования кончились
     print(job.count)                            // можно
 }
 ```
@@ -527,6 +532,8 @@ fn runJob(job: edit Job) throws ThreadError {
 - Замыкание, которое держит объект `shared layout`, выполняет чужой поток, и оно проверяется как тело `offload`:
   отдельный поток, асинхронного контекста вызывающего нет (`spawn` внутри требует своего `with`), ссылок из
   контекста потока вызывающего нет, `Blocking` можно ([эффекты ожидания](shared.md#эффекты-ожидания)).
+- Деструктор `join` явный и без параметров: он вызывает `pthread_join` с `value: null`, результат потока
+  выбрасывается. Кому нужен результат, вызывает обычный метод `own` `pthread_join(value:)`.
 - `pthread_detach` забирает объект, но деструктором не является: он допустим, только если объект не держит ни одного
   слота Efen; значения `own` уходят с объектом.
 - Объект, который нельзя трогать из другого потока (sqlite в режиме `NOMUTEX`, контекст GL), объявляет

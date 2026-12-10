@@ -74,8 +74,9 @@ generator numbers yield Int {
 контрактов `lang::` `Generator` и `ResumableGenerator` ([использование](#использование)).
 
 Эффекты тела — те же, что у типа функции ([types/function-type.md](types/function-type.md)): их бросают и требуют
-`start()`, `next()` и `for`. Уничтожение не бросает: генератор, очистка которого у `yield` может бросить, неявно не
-уничтожается ([уничтожение](#уничтожение-приостановленного-генератора)). В идентичность типа
+`start()`, `next()` и `for`. Неявное уничтожение не бросает: генератор, очистка которого у `yield` может бросить,
+неявно не уничтожается, его закрывает программа явным деструктором `close()`
+([уничтожение](#уничтожение-приостановленного-генератора)). В идентичность типа
 эффекты не входят: у `let` компилятор выводит их из тела, а у `var`, поля, параметра и публичного имени записанный
 тип — верхняя граница, и генератор, который бросает или требует больше, туда не присваивается. Эффекты после
 результата объявления принадлежат самому объявлению, поэтому эффекты генератора-результата пишутся в скобках, как у
@@ -137,19 +138,63 @@ fn walker(items: mut [Int]) -> holds mut<items> generator yield Int
 
 ```efen
 contract Generator<Yielded, Completed> {
-    mut fn next -> own GeneratorStep<Yielded, Completed>        // только до завершения
-    mut fn takeResult -> own Completed                          // только после завершения
+    state Run {
+        initial Suspended
+        Completed
+        Failed
+        Drained
+    }
+
+    mut fn next -> own GeneratorStep<Yielded, Completed>
+        requires self is Run.Suspended
+        ensures match result {
+            .yielded: self is Run.Suspended
+            .completed: self is Run.Completed
+        }                                                       // выход исключением: self is Run.Failed
+    mut fn takeResult -> own Completed
+        requires self is Run.Completed
+        ensures self is Run.Drained
+    own fn close                                                // закрывает досрочно: выполняет живые defer
 }
 
 contract ResumableGenerator<Yielded, Resumed, Completed> {
-    mut fn start -> own GeneratorStep<Yielded, Completed>       // только до завершения
+    state Run {
+        initial NotStarted
+        Suspended
+        Completed
+        Failed
+        Drained
+    }
+
+    mut fn start -> own GeneratorStep<Yielded, Completed>
+        requires self is Run.NotStarted
+        ensures match result {
+            .yielded: self is Run.Suspended
+            .completed: self is Run.Completed
+        }                                                       // выход исключением: self is Run.Failed
     mut fn next(value: own Resumed) -> own GeneratorStep<Yielded, Completed>
+        requires self is Run.Suspended
+        ensures match result {
+            .yielded: self is Run.Suspended
+            .completed: self is Run.Completed
+        }                                                       // выход исключением: self is Run.Failed
     mut fn takeResult -> own Completed
+        requires self is Run.Completed
+        ensures self is Run.Drained
+    own fn close                                                // закрывает досрочно: выполняет живые defer
 }
 ```
 
-`next` и `start` требуют (`requires`), чтобы генератор не завершился, `takeResult` — чтобы завершился. Итог отдаёт
-только `takeResult`.
+Порядок вызовов задают состояния типа ([типы-состояния](types/typestate.md#контракты)): ось `Run` объявлена в
+контракте, и генератор, который его соблюдает, реализует её состояния. `next` и `start` требуют приостановленного
+(у `start` — ещё не начатого) генератора, `takeResult` — завершённого и переводит его в `Drained`. Итог отдаёт только
+`takeResult`. Исключение из тела выходит из `start` или `next` и оставляет генератор в `Run.Failed`; в `Failed`
+вызов `start`, `next` и `takeResult` — ошибка. Переход действует при любом исключении тела, поэтому его задаёт
+правило контракта, а не строка `ensures throws E ==> …`: она называет одно исключение из списка `throws`.
+
+`close()` закрывает генератор досрочно: выполняет живые `defer`, как уничтожение. У генератора, очистка которого у
+`yield` может бросить, `close()` — его явный деструктор; у генератора с небросающей очисткой это обычный метод `own`,
+а не второй деструктор: его деструктор неявный ([уничтожение](#уничтожение-приостановленного-генератора)).
 
 | Форма | Что происходит |
 |---|---|
@@ -201,8 +246,8 @@ for value in c {
 print(c.takeResult())  // 3
 ```
 
-Ошибки. Компилятор сообщает их там, где видит порядок вызовов; в остальных случаях программа останавливается при
-выполнении с сообщением.
+Ошибки. Большая часть — нарушение состояний `Run`. Компилятор сообщает их там, где видит порядок вызовов; в остальных
+случаях программа останавливается при выполнении с сообщением.
 
 - `start()` дважды; `next(value)` до `start()`; `start()` у генератора без `resume`; `start()` и `next()` после
   `.completed` или после исключения из тела.
@@ -503,9 +548,14 @@ generator rows(file: read File) yield String {
 `yield` внутри тела `defer` или `finally` вызывает ошибку компиляции: эти тела выполняет и уничтожение генератора, а
 уничтоженный генератор не возобновляется.
 
-`destroy` — `nofail`. Если очистка у какого-либо `yield` может бросить (`defer` с бросающим вызовом), генератор
-неявно не уничтожается: стратегии `ImplicitlyDestroyable` у него нет, и значение обязано быть израсходовано на каждом
-пути ([ImplicitlyDestroyable](disposable.md#implicitlydestroyable)).
+`destroy` — `nofail`. Генератор, очистка которого не бросает ни у одного `yield`, соблюдает `ImplicitlyDestroyable`, и
+его конец неявный. Если очистка у какого-либо `yield` может бросить (`defer` с бросающим вызовом), стратегии
+`ImplicitlyDestroyable` у генератора нет: его деструктор явный — `close()` из контракта
+([использование](#использование)). Он выполняет живые `defer`, как уничтожение, и бросает то, что бросает очистка.
+Программа закрывает такой генератор, как любое значение с явным деструктором
+([явный деструктор](disposable.md#явный-деструктор)): `defer (take g).close()` сразу после создания или явным вызовом на
+каждом пути; иначе ошибка компиляции. Исключение из `close()` в `defer` — исключение из `defer`
+([исключения](throws.md), правило 5).
 
 Именованный генератор, которому одолжена переменная, освобождается раньше конца области в двух случаях. Первый:
 память переменной уходит из области контроля функции или замораживается (`take` в параметр `own`, в результат, в

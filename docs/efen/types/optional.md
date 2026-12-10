@@ -53,7 +53,7 @@ let absent: Int? = null
 
 ```efen
 fn reshape(o: edit Shape?) {            // Optional<edit Shape>
-    o!.name = "b"                       // запись поля внутри заимствованного значения
+    o!.name = "b"                       // запись поля через edit-член unwrap
     o! = Shape.square(side: 1)          // ошибка: edit не переписывает заимствованное значение целиком
 }
 var n = Shape.circle(name: "a")
@@ -328,11 +328,14 @@ slot?.job = take pending         // slot == null: pending сохраняет з�
 
 ```efen
 read fn hasValue -> Bool nothrows
-read fn unwrap -> &read<self.value> T throws only MissingOptionalError
+Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptionalError
     ensures throws MissingOptionalError <==> !hasValue()
 ```
 
-После `x != null` вызов `x!` по `ensures` не бросает.
+После `x != null` вызов `x!` по `ensures` не бросает. Право `unwrap` — параметр: член выбирает позиция `x!`, не
+шире права на значение внутри `x`, как у `v[i]` ([контракты операторов](../runtime/lang-roles.md#контракты-операторов)).
+Чтение берёт `read`; запись поля (`o!.name = "b"` при `o: edit Shape?`) — член `edit`, и это запись в значение
+внутри `o`.
 
 ```efen
 let optionalNumber: Int? = 42
@@ -510,7 +513,7 @@ let optional: T? = dictionary["key"]
 ```
 
 Если связывание, параметр вызова или результат функции явно требует `T`,
-компилятор ищет одну прямую стратегию `Coerce<T?>` для целевого `T`.
+компилятор ищет одну прямую стратегию `Coerce<read T?>` для целевого `T`.
 Стандартная стратегия называется `OptionalOrThrow<T>`:
 
 ```efen
