@@ -18,9 +18,10 @@
 ## Управление памятью
 
 Аспект, который реализует контракт класса, может выбрать представление объекта и предоставить
-реализации операций жизненного цикла. Класс со строкой `conforms ArcClass` получает аспект `ArcCounter`
-(или другой, выбранный по правилам [реализации извне](../../contracts.md#реализация-извне)); аспект реализует
-контракт `ArcOperations` с методами `retain` и `release`. Он участвует в построении класса шагом
+реализации операций жизненного цикла. Класс со строкой `conforms ArcClass` у корня иерархии получает аспект
+`ArcCounter` пакета std (или другой, выбранный по правилам [реализации извне](../../contracts.md#реализация-извне));
+аспект реализует контракт `ArcOperations` со статическими методами `retain` и `release`
+([поддержка объектов](../../runtime/object-support.md)). Он участвует в построении класса шагом
 `ClassDefinitionHandler`, а не заменяет определение корня. Следующий код показывает идею, но не является
 утверждённой сигнатурой стандартной библиотеки:
 
@@ -31,19 +32,17 @@ aspect ArcCounter {
     conforms ClassDefinitionHandler, ArcOperations
 
     private var refCount: UInt
+    private hidden projection Counter for Self { var refCount }
 
     // Шаг плана построения кладёт в класс поле счётчика и реализации операций;
     // имя операции регистрации compile-time API пока не закреплено.
 
-    mut fn retain {
-        self.refCount += 1
+    static fn retain(value: read Self) {               // счётчик + 1, ничего не возвращает
+        (value as Counter).refCount += 1
     }
 
-    mut fn release {
-        self.refCount -= 1
-        if self.refCount == 0 {
-            // уничтожение объекта: деструкторы, поля, память
-        }
+    static fn release(value: own Self) nofail {
+        // счётчик − 1; на нуле — деструктор и память
     }
 }
 ```

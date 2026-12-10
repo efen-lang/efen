@@ -2,9 +2,9 @@
 
 > Статус: ранние примеры ARC/`dispose` в этом документе исторические. Текущая
 > модель различает пользовательский деструктор класса и низкоуровневый
-> non-throwing `Disposable`. При исчезновении последнего владельца user
-> destructor запускается только внутри неявной `clean`-области, затем выполняется
-> `Disposable`; обычный бросающий destructor остаётся явной операцией автора.
+> `Disposable`, который не бросает. При исчезновении последнего владельца компилятор
+> вызывает неявный деструктор (`nofail`), затем выполняется `Disposable`; деструктор,
+> которому нужно бросать, — явный, его вызывает только программа ([деструкторы](disposable.md)).
 
 [Документация](README.md) · [Словарь](glossary.md) · [Тематический memory guide](memory/README.md) · [Ownership](types/ownership.md) · [Правила доступа к памяти](memory/memory-rules.md)
 
@@ -84,7 +84,7 @@ class Counter {
 let box1 = Box(value: 10)         // Запрос владения
 let box2 = box1                   // псевдоним того же объекта, владелец один
 let counter1 = Counter(value: 10) // Запрос владения
-let counter2 = counter1           // retain: второй владелец
+let counter2 = counter1           // копия указателя и retain(counter1): второй владелец
 ```
 
 Для объектов с подсчётом ссылок это увеличивает счётчик ссылок на 1.
@@ -228,8 +228,11 @@ fn example {
 
 Класс со счётчиком пишет `conforms ArcClass`; без этой строки счётчика у класса нет. `ArcClass` — контракт без
 требований, который разрешает [реализацию извне](contracts.md#реализация-извне): поле счётчика и функции над ним
-даёт аспект, по умолчанию `ArcCounter` пакета runtime. Счётчик автоматический (ARC, Automatic Reference Counting):
-аспект реализует контракт `ArcOperations` с методами `retain` и `release`, а их вызовы расставляет компилятор.
+даёт аспект, по умолчанию `ArcCounter` пакета std. Счётчик автоматический (ARC, Automatic Reference Counting):
+аспект реализует контракт `ArcOperations` со статическими методами `retain` и `release`, а их вызовы расставляет
+компилятор. `retain(value: read Self)` увеличивает счётчик на 1 и ничего не возвращает;
+`release(value: own Self) nofail` уменьшает его на 1, а на нуле вызывает деструктор и возвращает память.
+`let b = a` у такого объекта копирует указатель и вызывает `retain(a)`.
 Счётчик не атомарный; общий для нескольких потоков — тема [общих классов](shared.md). Соответствие `Cloneable`
 классу тоже даёт аспект, поэтому `clone` у такого класса увеличивает счётчик:
 
@@ -241,21 +244,16 @@ aspect ArcCounter {
     // Шаг построения класса и методы, вызовы которых расставляет компилятор
     conforms ClassDefinitionHandler, ArcOperations
 
-    // Поле, которое аспект добавляет в класс; видно только аспекту
+    // Скрытое поле, которое аспект добавляет в класс; пишется через скрытую проекцию
     private var refCount: UInt
+    private hidden projection Counter for Self { var refCount }
 
-    mut fn retain {
-        self.refCount += 1
+    static fn retain(value: read Self) {
+        (value as Counter).refCount += 1
     }
 
-    mut fn release {
-        if unlikely(self.refCount == 0) {
-            error("Release called on object with refCount 0")
-        }
-        self.refCount -= 1
-        if self.refCount == 0 {
-            // уничтожение объекта: деструкторы, поля, память (disposable.md)
-        }
+    static fn release(value: own Self) nofail {
+        // счётчик − 1; на нуле — деструктор и память
     }
 }
 ```
