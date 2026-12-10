@@ -109,7 +109,7 @@ public class Audit {
     conforms compiler::Plugin
 
     fn register(entries: mut compiler::Entries) {
-        entries.inspectFunctions(code: "audit.foreign-call", level: .deny, run: checkForeignCalls(..?))
+        entries.inspectFunctions(code: "audit.foreign-call", level: .deny, run: self.checkForeignCalls(..?))
     }
 
     fn checkForeignCalls(body: compiler::SealedBody, report: mut compiler::Diagnostics) {

@@ -100,16 +100,16 @@ strategy<T, A> for Vector<T, A> {
     implements Disposable
 
     fn dispose {
-        if let old = take items {
+        if let old = take self.items {
             var i = 0
-            while i < count {
+            while i < self.count {
                 let dead = take old[i]          // значение T уничтожается в конце шага
                 i += 1
             }
             A.deallocate(ptr: old as Pointer)   // ни один слот не инициализирован: память возвращается аллокатору
         }
-        count = 0
-        capacity = 0
+        self.count = 0
+        self.capacity = 0
     }
 }
 
@@ -129,11 +129,11 @@ strategy<T> for List<T> {
     implements Disposable
 
     fn dispose {
-        while let node = tie head {
-            head = tie node.next
+        while let node = tie self.head {
+            self.head = tie node.next
             let dead = node as own Nodes<T>.Item     // указателей на узел нет; в конце шага память вернётся аллокатору
         }
-        count = 0
+        self.count = 0
     }
 }
 ```
@@ -278,7 +278,7 @@ class Pool {                                     // класс без счётч
     conforms Destructible
     var workers: [Thread]                // Pool не ImplicitlyDestroyable
     @destructor(explicit) own fn joinAll {
-        workers.drain(each: (t: own Thread) -> Void nofail { (take t).pthread_join() })
+        self.workers.drain(each: (t: own Thread) -> Void nofail { (take t).pthread_join() })
                                                  // элементы отданы, область возвращена: владеющее поле массива равно null
     }
 }

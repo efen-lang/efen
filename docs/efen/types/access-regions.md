@@ -1454,7 +1454,7 @@ struct Appender<Src: Origin> {               // пишущий держател�
 }
 
 strategy<Src: Origin> for Appender<Src> {
-    mut fn add(item: own Item) { items.append(take item) }
+    mut fn add(item: own Item) { self.items.append(take item) }
 }
 
 fn fill(doc: mut Doc) {
@@ -1516,7 +1516,7 @@ struct Mirror<Src: Origin> {
 }
 
 strategy<Src: Origin> for Mirror<Src> {
-    fn shown -> Int { return cached }
+    fn shown -> Int { return self.cached }
 }
 
 fn pay(acct: mut Account, sum: Int) {
@@ -1578,9 +1578,9 @@ struct Scan<Src: Origin> {
 
 strategy<Src: Origin> for Scan<Src> {
     mut fn next -> Int? {
-        if at >= items.count { return null } // проверка обязательна: владелец мог изменить items
-        at += 1
-        return items[at - 1]
+        if self.at >= self.items.count { return null } // проверка обязательна: владелец мог изменить items
+        self.at += 1
+        return self.items[self.at - 1]
     }
 }
 
@@ -1598,7 +1598,7 @@ fn reach(graph: Graph, start: Int) -> Int {
 }
 ```
 
-С проверкой `if at == items.count` строка `return items[at - 1]` не доказана: владелец мог укоротить `items`, и метод
+С проверкой `if self.at == self.items.count` строка `return self.items[self.at - 1]` не доказана: владелец мог укоротить `items`, и метод
 держателя `joint` на прежнюю длину не опирается. Это ошибка в строке индекса.
 
 Владелец с правом `edit` пишет рядом с обходом значения:
@@ -1779,22 +1779,22 @@ private layout<T: Movable, A: Allocator = memory::Automatic> {
 
 strategy<T, A> for FixedVector<T, A> {
     public edit fn append(value: own T) -> own T? {
-        guard count < capacity else { return value }   // места нет: значение возвращено вызывающему
-        items![count] = take value               // неинициализированный элемент: инициализация, ничего не перемещается
-        count += 1
+        guard self.count < self.capacity else { return value }   // места нет: значение возвращено вызывающему
+        self.items![self.count] = take value               // неинициализированный элемент: инициализация, ничего не перемещается
+        self.count += 1
         return null
     }
 
     public own fn drain(each: (own T) -> Void nofail) {   // для T без ImplicitlyDestroyable: элементы отданы вызывающему
-        if let old = take items {
+        if let old = take self.items {
             var i = 0
-            while i < count {
+            while i < self.count {
                 each(take old[i])
                 i += 1
             }
             A.deallocate(ptr: old as Pointer)    // ни один слот не инициализирован: память возвращается аллокатору
         }
-        count = 0
+        self.count = 0
     }
 }
 
@@ -1802,15 +1802,15 @@ strategy<T, A> for FixedVector<T, A> {
     implements Disposable
 
     fn dispose {                                       // вызывает компилятор, когда T соответствует ImplicitlyDestroyable
-        if let old = take items {
+        if let old = take self.items {
             var i = 0
-            while i < count {
+            while i < self.count {
                 let dead = take old[i]                 // значение T уничтожается в конце шага
                 i += 1
             }
             A.deallocate(ptr: old as Pointer)    // ни один слот не инициализирован: память возвращается аллокатору
         }
-        count = 0
+        self.count = 0
     }
 }
 ```

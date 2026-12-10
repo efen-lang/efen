@@ -270,9 +270,9 @@ print(c.value)                                  // можно
 ```efen
 strategy<T> for Vector<T> {
     public mut fn removeLast -> own T? {
-        guard count > 0 else { return null }
-        count -= 1
-        return take items![count]        // слот вне 0 ..< count: не инициализирован
+        guard self.count > 0 else { return null }
+        self.count -= 1
+        return take self.items![self.count]        // слот вне 0 ..< count: не инициализирован
     }
 }
 ```

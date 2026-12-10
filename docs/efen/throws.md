@@ -111,7 +111,7 @@ Throwable                      контракт: reason(), трассы
   class ParseError: Exception {
       var source: Reason = .unknown           // поле формы → .user, свой файл → .program
       fn reason -> Reason nofail {
-          return source
+          return self.source
       }
   }
   ```

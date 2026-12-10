@@ -94,11 +94,11 @@ private fn newNode<T: Movable>(value: own T) -> own Nodes<T>.Item {
 
 strategy<T> for List<T> {
     public edit fn pushFirst(value: own T) {
-        let newCount = count + 1
+        let newCount = self.count + 1
         let node = newNode(take value)
-        node.next = tie head
-        head = tie node
-        count = newCount
+        node.next = tie self.head
+        self.head = tie node
+        self.count = newCount
     }
 }
 ```
@@ -110,15 +110,15 @@ strategy<T> for List<T> {
   функция: она привязывает узел в структуру или освобождает его.
 - `strategy<T> for List<T>` даёт списку методы. `edit fn` в стратегии равносильна функции с параметром
   `self: edit List<T>`.
-- `node.next = tie head`. `tie` передаёт владение из одного поля в другое: `head` становится `null`, а прежним
+- `node.next = tie self.head`. `tie` передаёт владение из одного поля в другое: `head` становится `null`, а прежним
   первым узлом владеет `node.next`. Указатели на этот узел остаются верными, потому что изменился только его
   владелец.
-- `head = tie node`. Владеющее поле записывается, только когда доказано, что оно равно `null`. После предыдущей
+- `self.head = tie node`. Владеющее поле записывается, только когда доказано, что оно равно `null`. После предыдущей
   строки это так.
-- `let newCount = count + 1` стоит первым. Сложение может переполниться, а переполнение — выход из функции, где
+- `let newCount = self.count + 1` стоит первым. Сложение может переполниться, а переполнение — выход из функции, где
   инвариант должен быть верен ([места, где он верен](invariants.md#51-инвариант-и-места-где-он-верен)). Первой
   строкой оно выходит, пока список не тронут.
-- `count = newCount` восстанавливает инвариант. Между `tie head` и этой строкой он нарушен. Это допустимо: шаги между
+- `self.count = newCount` восстанавливает инвариант. Между `tie self.head` и этой строкой он нарушен. Это допустимо: шаги между
   ними не бросают, а проверка идёт на выходе.
 - Слово `edit` обещает, что ни один существующий узел не перенесён и не уничтожен. К выходу каждый прежний узел
   находится в том же списке по тому же адресу. Поэтому указатели и ссылки вызывающего на узлы после `pushFirst`
@@ -131,9 +131,9 @@ strategy<T> for List<T> {
 ```efen
 strategy<T> for List<T> {
     public mut fn popFirst -> own T? {
-        let node = tie head ?? return null
-        head = tie node.next
-        count -= 1
+        let node = tie self.head ?? return null
+        self.head = tie node.next
+        self.count -= 1
         let value = take node.value
         let dead = node as own Nodes<T>.Item
         return value
@@ -142,9 +142,9 @@ strategy<T> for List<T> {
 
 strategy<T: Copyable> for List<T> {
     public fn read(index: Int) -> T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
-        var current = head!
+        var current = self.head!
         var position = 0
         while position < index {
             current = current.next!
@@ -155,10 +155,10 @@ strategy<T: Copyable> for List<T> {
 }
 ```
 
-- `let node = tie head ?? return null`. Первым узлом теперь владеет локальная переменная `node`; у пустого списка
+- `let node = tie self.head ?? return null`. Первым узлом теперь владеет локальная переменная `node`; у пустого списка
   функция возвращает `null` ([короткая форма `guard let`](../../blocks/guard.md#короткая-форма-через-)). Такой узел неявно не
   уничтожается: до каждого выхода функция привязывает его в структуру, возвращает или освобождает.
-- `head = tie node.next`. Остатком цепочки снова владеет `head`, а владеющее поле узла `node` равно `null`.
+- `self.head = tie node.next`. Остатком цепочки снова владеет `head`, а владеющее поле узла `node` равно `null`.
 - `let value = take node.value`. Значение `T` забрано из узла. После этого узел можно только освободить.
 - `let dead = node as own Nodes<T>.Item`. Память, на которую могут указывать указатели, освобождается только после
   перехода к `own`. В строке приведения `as own` компилятор проверяет по объявлениям `layout` два условия:
@@ -179,11 +179,11 @@ strategy<T> for List<T> {
     implements Disposable
 
     fn dispose {
-        while let node = tie head {
-            head = tie node.next
+        while let node = tie self.head {
+            self.head = tie node.next
             let dead = node as own Nodes<T>.Item     // указателей на узел нет; в конце шага value уничтожается, память возвращается
         }
-        count = 0
+        self.count = 0
     }
 }
 

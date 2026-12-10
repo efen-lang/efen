@@ -132,13 +132,13 @@ class Connection {
     var cache: Dictionary<String, sqlite3_stmt>
     invariants { forall s in cache.values: s.db == db }
 
-    mut fn evict(sql: read String) { cache.remove(sql) }   // удаление сохраняет forall
+    mut fn evict(sql: read String) { self.cache.remove(sql) }   // удаление сохраняет forall
     mut fn reopen(path: read CString) {
-        cache.removeAll()                                  // сильное обновление: cache пуст
+        self.cache.removeAll()                                  // сильное обновление: cache пуст
         var opened: sqlite3? = null
         let rc = sqlite3.sqlite3_open(filename: path, self: &out opened)
         guard let d = opened, rc == SQLITE_OK else { return }
-        db = take d                                        // можно: cache доказанно пуст
+        self.db = take d                                        // можно: cache доказанно пуст
     }
 }
 ```

@@ -530,11 +530,11 @@ class OrderService {
     }
 
     fn setup(repo: Repository) state Setup.Unconfigured >> Setup.Configured {
-        repository = repo
+        self.repository = repo
     }
 
     fn load(id: Int) -> Order state Setup.Configured {
-        return repository.find(id)
+        return self.repository.find(id)
     }
 }
 ```

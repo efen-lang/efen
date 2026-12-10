@@ -211,12 +211,12 @@ readonly class Regex {
     private var program: Program?
 
     fn find(text: String) -> Match? {        // метка read; настоящая сводка пишет program
-        compileIfNeeded()
-        return program!.run(text)            // Match — значение, не ссылка в program
+        self.compileIfNeeded()
+        return self.program!.run(text)            // Match — значение, не ссылка в program
     }
 
     private mut fn compileIfNeeded {
-        if program == null { program = Program(pattern) }
+        if self.program == null { self.program = Program(self.pattern) }
     }
 }
 ```
@@ -243,10 +243,10 @@ readonly class Regex {
 readonly class Journal {
     let lines: Vector<String>                // ошибка: поле внешней части не immutable
     var count: Int                           // ошибка: поле внешней части var
-    edit fn reset { count = 0 }              // ошибка: изменяющий метод внешней части
+    edit fn reset { self.count = 0 }              // ошибка: изменяющий метод внешней части
     private var entries: Vector<Entry>
     fn first -> read<self.entries[_]> Entry? {   // ошибка: заимствование скрытого поля entries
-        return entries[0]
+        return self.entries[0]
     }
 }
 ```

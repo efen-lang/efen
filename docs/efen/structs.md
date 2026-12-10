@@ -266,7 +266,7 @@ struct Wrapper<T: Comparable> {
 
 strategy WrapperComparison<T> for Wrapper<T> {
     fn isGreaterThan(other: Wrapper<T>) -> Bool {
-        return value > other.value
+        return self.value > other.value
     }
 }
 ```

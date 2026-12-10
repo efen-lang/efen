@@ -62,7 +62,7 @@ struct Pair<T, U> {
 
 strategy<T: Copyable, U: Copyable> for Pair<T, U> {          // для каждого Pair
     fn swapped -> Pair<U, T> {
-        return Pair(first: copy second, second: copy first)
+        return Pair(first: copy self.second, second: copy self.first)
     }
 }
 
@@ -206,7 +206,7 @@ class Circle {
     var radius: Float
 
     fn draw {
-        print("Drawing circle with radius ${radius}")
+        print("Drawing circle with radius ${self.radius}")
     }
 }
 
@@ -247,13 +247,13 @@ user.login(password: "secret")  // Метод из стратегии
 ```efen
 strategy Validation for User {
     fn validate -> Bool {
-        return !name.isEmpty() && email.contains("@")
+        return !self.name.isEmpty() && self.email.contains("@")
     }
 }
 
 strategy Logging for User {
     fn logActivity(action: String) {
-        print("User ${name}: ${action}")
+        print("User ${self.name}: ${action}")
     }
 }
 
@@ -656,7 +656,7 @@ strategy Logging for DataStorage {
 
 strategy Validation for DataStorage {
     fn validate -> Bool {
-        return !data.isEmpty
+        return !self.data.isEmpty
     }
 }
 
@@ -822,9 +822,9 @@ class Application {
     var logger: Logger
 
     fn processRequest(request: Request) {
-        using logger request.log(message: "Processing request")
+        using self.logger request.log(message: "Processing request")
         // тело не важно для примера
-        using logger request.log(message: "Request completed")
+        using self.logger request.log(message: "Request completed")
     }
 }
 ```

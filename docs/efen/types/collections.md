@@ -709,9 +709,9 @@ strategy IntervalStep for IntervalIterator {
     conforms ValueIterator<Item: Int>
 
     mut fn next -> Int? {
-        if done { return null }
-        let value = current
-        if current == last { done = true } else { current += 1 }   // без переполнения на Int.max
+        if self.done { return null }
+        let value = self.current
+        if self.current == self.last { self.done = true } else { self.current += 1 }   // без переполнения на Int.max
         return value
     }
 }

@@ -135,7 +135,7 @@ public fn release(pool: mut Pool, data: own Block.data.Item) {
 ```efen
 strategy<T> for List<T> {
     public fn first -> read<self[_]> T? {
-        let node = head ?? return null
+        let node = self.head ?? return null
         return node.value
     }
 }
@@ -235,9 +235,9 @@ public fn peekNode(list: mut List<Int>) -> anchor Nodes<Int>.Item? {  // оши�
 ```efen
 strategy<T> for List<T> {
     public edit fn dropFirst {       // ошибка: узел ушёл из списка в уничтожение, нужен mut
-        let node = tie head ?? return
-        head = tie node.next
-        count -= 1
+        let node = tie self.head ?? return
+        self.head = tie node.next
+        self.count -= 1
         let dead = node as own Nodes<T>.Item
     }
 }

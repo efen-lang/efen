@@ -104,8 +104,8 @@ class GraphicsEngine {
     var scenes: [Scene]
 
     fn renderAll {
-        for scene in scenes {
-            render(scene: scene)  // Делегируется renderer.render()
+        for scene in self.scenes {
+            self.render(scene: scene)  // Делегируется renderer.render()
         }
     }
 }

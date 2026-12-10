@@ -84,7 +84,7 @@ class Service {
     @cached
     @public
     fn fetchData -> Data {
-        return database.query()
+        return self.database.query()
     }
 }
 ```

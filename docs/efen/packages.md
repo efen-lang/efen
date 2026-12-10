@@ -95,11 +95,11 @@ public module
 
 strategy<T> for Vector<T> {
     public mut fn append(value: own T) nocontext without Waiting nothrows
-        ensures count == previous(count) + 1
+        ensures self.count == previous(self.count) + 1
     model { self.elements.append(take value) }
 
     public mut fn remove(index: Int) -> own T? nocontext without Waiting
-        ensures (result == null) == (index < 0 || index >= previous(count))
+        ensures (result == null) == (index < 0 || index >= previous(self.count))
     model { self.elements.remove(index) }
 }
 

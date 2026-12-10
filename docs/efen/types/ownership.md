@@ -1368,7 +1368,7 @@ find(list: shapes, id: 8)!.color = .blue    // на месте вызов — м
 
   ```efen
   read fn fallback -> read Color? { return Palette.base[0] }   // static let: живёт всю программу
-  read fn first -> read Color? { return items[0] }             // ошибка FLOW: место в self, пишется read<self.items[_]>
+  read fn first -> read Color? { return self.items[0] }        // ошибка FLOW: место в self, пишется read<self.items[_]>
   fn find(list: edit Vector<Shape>) -> edit Shape? { return list[0] }   // ошибка FLOW: пишется edit<list[_]>
   ```
 - Право и источник стоят перед типом, как право параметра (`list: mut Vector<Shape>`). Запись после типа,
@@ -1715,12 +1715,12 @@ class Node {
     var current: read<self.children[_]> Node?
 
     edit fn pick(i: Int) {
-        current = children[i]          // значение — элемент self.children
+        self.current = self.children[i]          // значение — элемент self.children
     }
 
     mut fn removeFirst {
-        children.remove(at: 0)         // источник изменился: связь кончилась
-        current = null                 // поле записано заново до выхода
+        self.children.remove(at: 0)         // источник изменился: связь кончилась
+        self.current = null                 // поле записано заново до выхода
     }
 }
 ```
@@ -1830,11 +1830,11 @@ class Node2 {
     var current: read<self.children[_]> Node2?
 
     edit fn reset(other: read Node2) {
-        current = other                // ошибка: other не внутри self.children
+        self.current = other                // ошибка: other не внутри self.children
     }
 
     mut fn drop {
-        children.remove(at: 0)
+        self.children.remove(at: 0)
     }                                  // ошибка: children изменён, current не записан заново
 }
 ```

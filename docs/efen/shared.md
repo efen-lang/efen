@@ -424,7 +424,7 @@ shared struct Pool {
 
 strategy for Pool {
     mut fn resetCount {                      // выведено: self.mutex приходит Free
-        with mutex {
+        with self.mutex {
             (self as PoolEditor).openCount = 0
         }
     }

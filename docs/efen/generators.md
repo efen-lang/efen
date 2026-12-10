@@ -381,9 +381,9 @@ class Index {
     var memo: Map<Key, Item>
 
     edit generator active yield &edit<self.data[_]> Item {
-        for i in 0 ..< data.count {
-            if data[i].active {
-                yield &data[i]
+        for i in 0 ..< self.data.count {
+            if self.data[i].active {
+                yield &self.data[i]
             }
         }
     }

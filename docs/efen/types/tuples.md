@@ -443,8 +443,8 @@ struct Point {
 
 strategy PointGeometry for Point {
     fn distance(other: Point) -> Float {
-        let dx = other.x - x
-        let dy = other.y - y
+        let dx = other.x - self.x
+        let dy = other.y - self.y
         return sqrt(dx * dx + dy * dy)
     }
 }

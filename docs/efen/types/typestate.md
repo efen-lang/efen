@@ -220,15 +220,15 @@ class File {
     }
 
     fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError {
-        descriptor = os.open(path)
+        self.descriptor = os.open(self.path)
     }
 
     fn read(count: Int) -> [Byte] state Lifecycle.Open {
-        return os.read(descriptor, count)
+        return os.read(self.descriptor, count)
     }
 
     fn close state Lifecycle.Open >> Lifecycle.Closed {
-        os.close(descriptor)
+        os.close(self.descriptor)
     }
 }
 

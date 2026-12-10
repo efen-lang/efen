@@ -19,12 +19,12 @@ class Person {
     var age: Int
 
     fn greet {
-        print("Hello, my name is ${name}")
+        print("Hello, my name is ${self.name}")
     }
 
     mut fn haveBirthday {
-        age += 1
-        print("${name} is now ${age} years old")
+        self.age += 1
+        print("${self.name} is now ${self.age} years old")
     }
 }
 ```
@@ -101,8 +101,7 @@ class Circle: Shape {
 ошибку компиляции, потому что поле наследника нечем заполнить.
 
 `parent` — слово языка только в методах наследника: там оно означает подобъект, который даёт база, и
-переменная или параметр с именем `parent` в таком методе — ошибка компиляции, а поле `parent` там читается как
-`self.parent`. Вне методов наследника
+переменная или параметр с именем `parent` в таком методе — ошибка компиляции. Вне методов наследника
 `parent` — обычное имя: индекс родителя в куче или поле `parent` у узла дерева остаются как есть.
 
 Скрытых структур (счётчика, описателя класса, служебных слов) компилятор сам не добавляет: их добавляет аспект,
@@ -183,7 +182,7 @@ class Dog: Animal {
     }
 
     fn fetch {
-        print("${name} is fetching the ball")
+        print("${self.name} is fetching the ball")
     }
 }
 
@@ -228,6 +227,10 @@ renew(a: &buddy)     // ошибка: место типа Dog, а ссылка �
 ([«Контракты»](contracts.md#доступ-метода-к-self)). Исключение — `deinit` и `dispose`: они получают `self` с правом
 `mut`, и слово права перед ними не пишется.
 
+Поле и метод объекта вызова метод класса называет через `self`: `self.count`, `self.validate()`. Голое имя полем не
+бывает; голое имя, которое называет только поле `self`, — ошибка с подсказкой `self.x`. Без `self` поля называют
+только `invariants` и строки `set` и `part` ([«Контракты»](contracts.md#член-объекта-через-self)).
+
 Два поля класса указывают в одну память, только если это объявлено правом с источником или `layout`: метод, который
 меняет одно поле, не трогает ссылок в другое ([поля не делят память](types/ownership.md#поля-не-делят-память)).
 
@@ -254,8 +257,8 @@ class Square: Shape {
     var calls: Int = 0
 
     override read fn area -> Float {
-        calls += 1           // ошибка: area объявлен как read fn
-        return side * side
+        self.calls += 1           // ошибка: area объявлен как read fn
+        return self.side * self.side
     }
 }
 ```
@@ -280,11 +283,11 @@ class Circle {
     var position: Point
 
     fn draw {
-        print("Drawing circle at ${position} with radius ${radius}")
+        print("Drawing circle at ${self.position} with radius ${self.radius}")
     }
 
     mut fn resize(scale: Float) {
-        radius *= scale
+        self.radius *= scale
     }
 }
 ```
@@ -306,7 +309,7 @@ class User {
     var email: String
 
     fn serialize -> String {
-        return "${name};${email}"
+        return "${self.name};${self.email}"
     }
 
     mut fn deserialize(data: String) {
@@ -346,11 +349,11 @@ class Product: Entity {
     var price: Float
 
     fn validate -> Bool {
-        return !name.isEmpty() && price > 0.0
+        return !self.name.isEmpty() && self.price > 0.0
     }
 
     fn save {
-        print("Saving product ${name}")
+        print("Saving product ${self.name}")
     }
 
     fn load {
@@ -531,15 +534,15 @@ class Counter {
     var count: Int = 0
 
     mut fn increment {
-        count += 1
+        self.count += 1
     }
 
     mut fn decrement {
-        count -= 1
+        self.count -= 1
     }
 
     mut fn reset {
-        count = 0
+        self.count = 0
     }
 }
 ```
@@ -572,12 +575,12 @@ readonly class Regex {
     private var program: Program?
 
     fn find(text: String) -> Match? {
-        compileIfNeeded()
-        return program!.run(text)
+        self.compileIfNeeded()
+        return self.program!.run(text)
     }
 
     private mut fn compileIfNeeded {
-        if program == null { program = Program(pattern) }
+        if self.program == null { self.program = Program(self.pattern) }
     }
 }
 ```

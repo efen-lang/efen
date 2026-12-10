@@ -95,7 +95,7 @@ class Button {
     var onClick: EventHandler?
 
     mut fn setClickHandler(handler: own EventHandler) {
-        onClick = take handler
+        self.onClick = take handler
     }
 }
 

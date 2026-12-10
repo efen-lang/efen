@@ -13,7 +13,7 @@ private layout<T: Movable, A: Allocator = memory::Automatic> {
 
 strategy<T, A> for FixedArray<T, A> {
     public mut fn fill(size: Int, make: (Int) -> own T nofail)
-        requires items == null && count == 0 && size >= 0
+        requires self.items == null && self.count == 0 && size >= 0
     {
         if size > 0 {
             let memory = A.allocate(size: size * sizeOf(T), aligned: alignOf(T))
@@ -24,29 +24,29 @@ strategy<T, A> for FixedArray<T, A> {
                 fresh[i] = take value
                 i += 1
             }
-            items = take fresh
-            count = size
+            self.items = take fresh
+            self.count = size
         }
     }
 
     public mut fn replace(index: Int, value: own T) -> own T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
-        let previous = take items![index]
-        items![index] = take value
+        let previous = take self.items![index]
+        self.items![index] = take value
         return previous
     }
 
     public mut fn drain(each: (own T) -> Void nofail) {
-        if let old = take items {
+        if let old = take self.items {
             var i = 0
-            while i < count {
+            while i < self.count {
                 each(take old[i])
                 i += 1
             }
             A.deallocate(ptr: old as Pointer)   // ни один слот не инициализирован: память возвращается аллокатору
         }
-        count = 0
+        self.count = 0
     }
 }
 
@@ -54,23 +54,23 @@ strategy<T, A> for FixedArray<T, A> {
     implements Disposable
 
     fn dispose {
-        if let old = take items {
+        if let old = take self.items {
             var i = 0
-            while i < count {
+            while i < self.count {
                 let dead = take old[i]          // значение T уничтожается в конце шага
                 i += 1
             }
             A.deallocate(ptr: old as Pointer)   // ни один слот не инициализирован: память возвращается аллокатору
         }
-        count = 0
+        self.count = 0
     }
 }
 
 strategy<T: Copyable, A> for FixedArray<T, A> {
     public fn read(index: Int) -> T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
-        return copy items![index]
+        return copy self.items![index]
     }
 }
 
@@ -81,13 +81,13 @@ strategy FixedArrayAccess for FixedArray<T, A> {
     conforms Sliceable<Item: Access T>
 
     Access fn at(index: Int) -> &Access<self.items![index]> T nothrows {
-        guard index >= 0 && index < count else { throw BoundsError() }
-        return &items![index]
+        guard index >= 0 && index < self.count else { throw BoundsError() }
+        return &self.items![index]
     }
 
     Access fn slice(start: Int, end: Int) -> &Access<self.items![start ..< end]> Slice<T> nothrows {
-        guard 0 <= start && start <= end && end <= count else { throw BoundsError() }
-        return &items![start ..< end]
+        guard 0 <= start && start <= end && end <= self.count else { throw BoundsError() }
+        return &self.items![start ..< end]
     }
 }
 
@@ -97,9 +97,9 @@ strategy FixedArraySwap for FixedArray<T, A> {
     conforms Swappable
 
     edit fn swapAt(i: Int, j: Int) nothrows {
-        guard i >= 0 && i < count && j >= 0 && j < count else { throw BoundsError() }
+        guard i >= 0 && i < self.count && j >= 0 && j < self.count else { throw BoundsError() }
         if i != j {
-            swap(items![i], items![j])
+            swap(self.items![i], self.items![j])
         }
     }
 }

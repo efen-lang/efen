@@ -36,7 +36,7 @@ contract Named {
 class Document {
     conforms Named
     var title: String
-    fn name -> String { return copy title }
+    fn name -> String { return copy self.title }
 }
 ```
 
@@ -139,7 +139,7 @@ class Circle {
 
     fn area -> Float {
         // Реализация метода интерфейса
-        return 3.14 * radius * radius
+        return 3.14 * self.radius * self.radius
     }
 }
 ```
@@ -208,7 +208,7 @@ class Document {
     }
 
     fn save(path: String) {
-        let data = serialize()  // Статический вызов
+        let data = self.serialize()  // Статический вызов
         writeToFile(path, data)
     }
 }
@@ -244,6 +244,15 @@ fn saveAll(objects: [Storable]) {
 `read fn` только читает `self`. Метод без
 пометки тоже только читает: пометка `read` записывает умолчание явно, как у
 параметров. Исключение — `deinit` и `dispose`: они получают `self` с правом `mut` без пометки.
+
+<a id="член-объекта-через-self"></a>
+
+Поле и метод объекта вызова называются только через `self`: `self.count`, `self.validate()`. Правило одно для
+метода стратегии и метода класса, для тела, замыкания внутри метода, строк `requires` и `ensures` и условий в типе
+поля (запись `holds`, тип функции). Голое имя — локальная переменная, параметр, захват, параметр типа, имя модуля
+или контекстное слово. Голое имя, которое называет только поле `self`, — ошибка с подсказкой `self.x`. Инварианты
+типа (`invariants`) называют его поля без `self`: они стоят рядом с типом, и локальных имён у них нет. Строки `set` и
+`part` называют поля без `self`: их грамматика допускает только поля.
 
 ```efen
 contract Stack<T> {
@@ -586,7 +595,7 @@ contract Records {
 implementation Records {
     class Record {
         var text: String
-        fn label -> String { return copy text }
+        fn label -> String { return copy self.text }
     }
 }
 

@@ -36,12 +36,12 @@ aspect ArcCounter {
     // имя операции регистрации compile-time API пока не закреплено.
 
     mut fn retain {
-        refCount += 1
+        self.refCount += 1
     }
 
     mut fn release {
-        refCount -= 1
-        if refCount == 0 {
+        self.refCount -= 1
+        if self.refCount == 0 {
             // уничтожение объекта: деструкторы, поля, память
         }
     }

@@ -95,11 +95,11 @@ class IntQueue {
     use Queue<Int>
 
     mut fn enqueue(item: own Int) {
-        items.append(take item)
+        self.items.append(take item)
     }
 
     mut fn dequeue -> Int? {
-        return items.removeLast()
+        return self.items.removeLast()
     }
 }
 ```

@@ -787,8 +787,8 @@ next = (x: Int) -> Int { return x * step }      // тот же тип: прот�
   }
 
   strategy for Retry {
-      fn call { job.run() }
-      fn clone -> Self { return Retry(attempts: 0, job: clone job) }  // клон начинает попытки заново
+      fn call { self.job.run() }
+      fn clone -> Self { return Retry(attempts: 0, job: clone self.job) }  // клон начинает попытки заново
   }
 
   fn runTwice {
@@ -1257,7 +1257,7 @@ struct Pool {
     var pending: Vector<holds mut<self.firstFree> () own -> Void>
 
     mut fn on(cb: own holds mut<self.firstFree> () own -> Void) {
-        pending.append(take cb)
+        self.pending.append(take cb)
     }
 }
 

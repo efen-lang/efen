@@ -67,13 +67,13 @@ strategy<T> for DoublyList<T> {
     implements Disposable
 
     fn dispose {                                         // вызывает только компилятор (раздел 7.4)
-        tail = null                                      // хранимого указателя на последний узел не остаётся
-        while let node = tie head {
-            head = tie node.next
-            if let next = head { next.prev = null }      // указатель на node переписан до as own
+        self.tail = null                                      // хранимого указателя на последний узел не остаётся
+        while let node = tie self.head {
+            self.head = tie node.next
+            if let next = self.head { next.prev = null }      // указатель на node переписан до as own
             let dead = node as own Nodes<T>.Item         // в конце шага value уничтожается, память возвращается
         }
-        length = 0
+        self.length = 0
     }
 }
 
@@ -98,13 +98,13 @@ layout<K: Hashable, V: Movable>: lists::Lists<Entry<K, V>> {     // расшир
 
 strategy<K, V> for Lru<K, V> {
     public edit fn touch(key: read K) {
-        let n = find(key) ?? return
-        moveToFront(n)                                   // узел n переставлен в начало списка
+        let n = self.find(key) ?? return
+        self.moveToFront(n)                                   // узел n переставлен в начало списка
     }
 
     public override mut fn removeLast -> own Entry<K, V>? {
-        let last = tail ?? return null
-        clearBucket(last.value.key)                      // указатель на узел убран из таблицы до вызова
+        let last = self.tail ?? return null
+        self.clearBucket(last.value.key)                      // указатель на узел убран из таблицы до вызова
         return self.DoublyList.removeLast()              // функция базового: уничтожает узел tail
     }
 
@@ -123,14 +123,14 @@ strategy<K, V> for Lru<K, V> {
     implements Disposable
 
     fn dispose {                                         // освобождает таблицу; список освобождает его dispose
-        if let old = take table {
+        if let old = take self.table {
             var i = 0
-            while i < buckets {
+            while i < self.buckets {
                 let bucket = take old[i]                 // корзина хранит только невладеющий указатель
                 i += 1
             }
         }                                                // old кончается: ни один слот не инициализирован
-        buckets = 0
+        self.buckets = 0
     }
 }
 ```
@@ -249,7 +249,7 @@ cache.pushFirst(value: Entry(key: "b", value: 2))   // ошибка: функц�
    не объявляет (раздел 10.2), поэтому вызов `claim T` держателей расширения не затрагивает.
 
 **Пример.** В примере E `removeLast` сначала вызывает `clearBucket`, а затем функцию базового. Инвариант `Lru`
-говорит, что на узел указывает только корзина его ключа, поэтому после `clearBucket(last.value.key)` ни один
+говорит, что на узел указывает только корзина его ключа, поэтому после `self.clearBucket(last.value.key)` ни один
 держатель не равен `tail`. Без этой строки держатель в корзине остаётся после вызова, и ошибка — на выходе, где
 структуру видит другой код:
 

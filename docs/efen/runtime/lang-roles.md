@@ -137,8 +137,8 @@ contract CountedIterator<Item> : ValueIterator<Item> {
     var remaining: Int { get }
 
     mut fn next -> Item?
-        ensures result != null ==> remaining == previous(remaining) - 1
-        ensures result == null ==> previous(remaining) == 0
+        ensures result != null ==> self.remaining == previous(self.remaining) - 1
+        ensures result == null ==> previous(self.remaining) == 0
 
     invariants {
         remaining >= 0
@@ -151,19 +151,19 @@ contract Reservable {
 
     mut fn reserve(room: Int) nothrows
         requires room >= 0
-        ensures capacity - count >= room && count == previous(count)
+        ensures self.capacity - self.count >= room && self.count == previous(self.count)
 }
 
 contract RoomAppendable<Item> : Appendable<Item>, Reservable {
     edit fn append(value: own Item) nothrows
-        requires count < capacity
-        ensures count == previous(count) + 1 && capacity == previous(capacity)
+        requires self.count < self.capacity
+        ensures self.count == previous(self.count) + 1 && self.capacity == previous(self.capacity)
 }
 
 contract RoomKeyInsertable<Key, Value> : KeyInsertable<Key, Value>, Reservable {
     edit fn insert(key: own Key, value: own Value) -> own Value? nothrows
-        requires count < capacity
-        ensures count <= previous(count) + 1 && capacity == previous(capacity)
+        requires self.count < self.capacity
+        ensures self.count <= previous(self.count) + 1 && self.capacity == previous(self.capacity)
 }
 
 contract KeyIndexable<Key, Access Value> {

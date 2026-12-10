@@ -279,22 +279,22 @@ private layout<T: Movable> {
 ```efen
 strategy<T> for DoublyList<T> {
     public edit fn append(value: own T) {
-        let newCount = count + 1      // сначала: переполнение здесь оставляет список целым
+        let newCount = self.count + 1      // сначала: переполнение здесь оставляет список целым
         let node = Node<T>(value: take value)
-        if let last = tail {
+        if let last = self.tail {
             node.prev = last
             last.next = tie node
         } else {
-            head = tie node
+            self.head = tie node
         }
-        tail = node
-        count = newCount
+        self.tail = node
+        self.count = newCount
     }
 }
 ```
 
 Строка `node.prev = last` стоит раньше, чем `last.next = tie node`, но инварианту порядок строк безразличен. Инвариант
-`last.next!.prev == last` проверяется на выходе, а к выходу обе записи сделаны. Строка `tail = node` после
+`last.next!.prev == last` проверяется на выходе, а к выходу обе записи сделаны. Строка `self.tail = node` после
 `tie node` допустима: `tie` передал владение, а переменная `node` осталась невладеющим указателем на тот же узел, и её
 источником служит список, в который узел записан
 ([перенос владения](operations.md#64-перенос-владения), правило 1). Функции
@@ -331,7 +331,7 @@ private fn unlinkAt<T: Movable>(list: mut DoublyList<T>, index: Int) -> anchor N
 
 strategy<T> for DoublyList<T> {
     public mut fn remove(index: Int) -> own T? {
-        guard index >= 0 && index < count else { return null }
+        guard index >= 0 && index < self.count else { return null }
         let node = unlinkAt(self, index: index) ?? return null
         let value = take node.value
         let dead = node as own Nodes<T>.Item

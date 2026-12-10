@@ -362,10 +362,10 @@ fn run(pool: mut Pool, job: holds mut<pool> () -> Void ensures pool.firstFree ==
 }
 
 var pending: Vector<(holds mut<self.firstFree> () own -> Void throws IOError
-                     ensures throws IOError ==> taken(firstFree))>
+                     ensures throws IOError ==> taken(self.firstFree))>
 ```
 
-- Строка называет источники записи `holds` (в типе поля — поля объекта без `self`, как в методе), именованные
+- Строка называет источники записи `holds` (в типе поля — поля объекта через `self`, как в методе), именованные
   параметры типа и `result`; `previous(x)` — значение до вызова. Захваты не называются: тип о них не знает.
 - Строка без `==>` действует на обычном возврате и на выходе исключением, у которого нет своих строк.
   `ensures throws E ==> taken(путь)` называет часть источника, которая может остаться пустой на этом выходе, как у

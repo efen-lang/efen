@@ -158,9 +158,9 @@ class Index {
     var stats: Stats
     var log: Vector<String>                          // ни в какой части
 
-    fn first -> read<self.data[_]> Item? { return data[0] }
-    mut fn clearCache { memo.clear() }               // путь не написан: тело сверяется с привязкой
-    mut fn compact { log.clear(); data.shrink() }
+    fn first -> read<self.data[_]> Item? { return self.data[0] }
+    mut fn clearCache { self.memo.clear() }               // путь не написан: тело сверяется с привязкой
+    mut fn compact { self.log.clear(); self.data.shrink() }
 }
 ```
 
@@ -235,7 +235,7 @@ class Index {
 привязки.
 
 ```efen
-mut fn clearCache { data.clear() }       // ошибка: data привязано к Storage.items, а clearCache объявлен mut<self.cache>
+mut fn clearCache { self.data.clear() }  // ошибка: data привязано к Storage.items, а clearCache объявлен mut<self.cache>
 ```
 
 - Слово права у реализации не шире самого широкого слова пометки контракта: `mut<self.cache> fn` реализуют `mut fn`,
@@ -365,9 +365,9 @@ class Guarded<S: Storage> {
 
     var inner: S
 
-    fn first -> read<self.inner.Storage.items> Item? { return inner.first() }
-    mut fn clearCache { inner.clearCache() }
-    mut fn compact { inner.compact() }
+    fn first -> read<self.inner.Storage.items> Item? { return self.inner.first() }
+    mut fn clearCache { self.inner.clearCache() }
+    mut fn compact { self.inner.compact() }
 }
 ```
 
@@ -396,16 +396,16 @@ open class Catalog {
     var data: Vector<Item>
     var memo: Map<Key, Item>
 
-    fn first -> read<self.data[_]> Item? { return data[0] }
-    open mut fn clearCache { memo.clear() }
-    mut fn compact { data.shrink() }
+    fn first -> read<self.data[_]> Item? { return self.data[0] }
+    open mut fn clearCache { self.memo.clear() }
+    mut fn compact { self.data.shrink() }
 }
 
 class Fancy: Catalog {
     var bloom: Bloom
     part Storage.cache += bloom
 
-    override mut fn clearCache { memo.clear(); bloom.reset() }
+    override mut fn clearCache { self.memo.clear(); self.bloom.reset() }
 }
 ```
 
@@ -434,7 +434,7 @@ contract Shelf<Cursor> {
     fn each -> holds read<self.items> Cursor         // курсор держит часть items
     mut<self.cache> fn clearCache
 
-    invariants { Cursor conforms Iterator<read Item, Src: self.items[_]> }
+    invariants { Cursor conforms Iterator<read Item, Src: items[_]> }
 }
 
 fn sweep<S: Shelf>(s: mut S) {
@@ -452,7 +452,7 @@ class Rack {
     var memo: Map<Key, Item>
 
     fn each -> ArrayIterator<read Item, Src: self.data> { /* тело не важно для примера */ }
-    mut fn clearCache { memo.clear() }
+    mut fn clearCache { self.memo.clear() }
 }
 ```
 

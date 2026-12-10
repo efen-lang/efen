@@ -68,58 +68,58 @@ strategy<T, A> for ChunkedArray<T, A> {
     conforms Appendable<Item: T>
 
     public edit fn append(value: own T) nothrows {
-        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
-        ensureChunks(self, required: 1 + count / CHUNK_SIZE)
+        let newCount = self.count + 1     // сначала: переполнение здесь оставляет структуру целой
+        ensureChunks(self, required: 1 + self.count / CHUNK_SIZE)
 
-        directory![count / CHUNK_SIZE].root![count % CHUNK_SIZE] = take value
-        directory![count / CHUNK_SIZE].length += 1
-        count = newCount
+        self.directory![self.count / CHUNK_SIZE].root![self.count % CHUNK_SIZE] = take value
+        self.directory![self.count / CHUNK_SIZE].length += 1
+        self.count = newCount
     }
 
     public mut fn insert(index: Int, value: own T)
-        requires index >= 0 && index <= count
+        requires index >= 0 && index <= self.count
     {
-        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
-        ensureChunks(self, required: 1 + count / CHUNK_SIZE)
+        let newCount = self.count + 1     // сначала: переполнение здесь оставляет структуру целой
+        ensureChunks(self, required: 1 + self.count / CHUNK_SIZE)
 
-        let end = count / CHUNK_SIZE
-        var i = count
+        let end = self.count / CHUNK_SIZE
+        var i = self.count
         while i > index {
             movePosition(self, from: i - 1, to: i)
             i -= 1
         }
 
-        directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE] = take value
-        directory![end].length += 1
-        count = newCount
+        self.directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE] = take value
+        self.directory![end].length += 1
+        self.count = newCount
     }
 
     public mut fn remove(index: Int) -> own T? {
-        guard index >= 0 && index < count else { return null }
-        let removed = take directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
+        guard index >= 0 && index < self.count else { return null }
+        let removed = take self.directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
         var i = index
-        while i + 1 < count {
+        while i + 1 < self.count {
             movePosition(self, from: i + 1, to: i)
             i += 1
         }
 
-        directory![(count - 1) / CHUNK_SIZE].length -= 1
-        count -= 1
+        self.directory![(self.count - 1) / CHUNK_SIZE].length -= 1
+        self.count -= 1
         return removed
     }
 
     public mut fn replace(index: Int, value: own T) -> own T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
-        let previous = take directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
-        directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE] = take value
+        let previous = take self.directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
+        self.directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE] = take value
         return previous
     }
 
     public mut fn drain(each: (own T) -> Void nofail) {
-        if let dir = take directory {
+        if let dir = take self.directory {
             var c = 0
-            while c < directoryLength {
+            while c < self.directoryLength {
                 let chunk = take dir[c]
                 if let area = take chunk.root {
                     var j = 0
@@ -133,9 +133,9 @@ strategy<T, A> for ChunkedArray<T, A> {
             }                                      // chunk кончается в конце шага: поле root равно null
             A.deallocate(ptr: dir as Pointer)   // ни один слот не инициализирован: память возвращается аллокатору
         }
-        directoryLength = 0
-        directoryCapacity = 0
-        count = 0
+        self.directoryLength = 0
+        self.directoryCapacity = 0
+        self.count = 0
     }
 }
 
@@ -143,9 +143,9 @@ strategy<T, A> for ChunkedArray<T, A> {
     implements Disposable
 
     fn dispose {
-        if let dir = take directory {
+        if let dir = take self.directory {
             var c = 0
-            while c < directoryLength {
+            while c < self.directoryLength {
                 let chunk = take dir[c]
                 if let area = take chunk.root {
                     var j = 0
@@ -159,17 +159,17 @@ strategy<T, A> for ChunkedArray<T, A> {
             }                                      // chunk кончается в конце шага: поле root равно null
             A.deallocate(ptr: dir as Pointer)   // ни один слот не инициализирован: память возвращается аллокатору
         }
-        directoryLength = 0
-        directoryCapacity = 0
-        count = 0
+        self.directoryLength = 0
+        self.directoryCapacity = 0
+        self.count = 0
     }
 }
 
 strategy<T: Copyable, A> for ChunkedArray<T, A> {
     public fn read(index: Int) -> T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
-        return copy directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
+        return copy self.directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
     }
 }
 
@@ -180,8 +180,8 @@ strategy ChunkedAccess for ChunkedArray<T, A> {
     conforms Indexable<Item: Access T>
 
     Access fn at(index: Int) -> &Access<self[_]> T nothrows {
-        guard index >= 0 && index < count else { throw BoundsError() }
-        return &directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
+        guard index >= 0 && index < self.count else { throw BoundsError() }
+        return &self.directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
     }
 }
 
@@ -191,9 +191,9 @@ strategy ChunkedSwap for ChunkedArray<T, A> {
     conforms Swappable
 
     edit fn swapAt(i: Int, j: Int) nothrows {
-        guard i >= 0 && i < count && j >= 0 && j < count else { throw BoundsError() }
+        guard i >= 0 && i < self.count && j >= 0 && j < self.count else { throw BoundsError() }
         if i != j {
-            swap(directory![i / CHUNK_SIZE].root![i % CHUNK_SIZE], directory![j / CHUNK_SIZE].root![j % CHUNK_SIZE])
+            swap(self.directory![i / CHUNK_SIZE].root![i % CHUNK_SIZE], self.directory![j / CHUNK_SIZE].root![j % CHUNK_SIZE])
         }
     }
 }
@@ -209,27 +209,27 @@ strategy<T, A> for Chunk<T, A> {
     implements Disposable
 
     fn dispose {
-        if let area = take root {
+        if let area = take self.root {
             var j = 0
-            while j < length {
+            while j < self.length {
                 let dead = take area[j]         // значение T уничтожается в конце шага
                 j += 1
             }
             A.deallocate(ptr: area as Pointer)  // ни один слот не инициализирован: память возвращается аллокатору
         }
-        length = 0
+        self.length = 0
     }
 }
 
 strategy<T, A> for ChunkedArray<T, A> {
     // переносит элементы moving по порядку с начала и оставляет его пустым; если ensureChunks бросит, ничего не перенесено
     public mut fn append(moving: mut ChunkedArray<T, A>) nothrows {
-        ensureChunks(self, required: (count + moving.count + CHUNK_SIZE - 1) / CHUNK_SIZE)
+        ensureChunks(self, required: (self.count + moving.count + CHUNK_SIZE - 1) / CHUNK_SIZE)
         var i = 0
         while i < moving.count {
-            let to = count + i
-            directory![to / CHUNK_SIZE].root![to % CHUNK_SIZE] = take moving.directory![i / CHUNK_SIZE].root![i % CHUNK_SIZE]
-            directory![to / CHUNK_SIZE].length += 1
+            let to = self.count + i
+            self.directory![to / CHUNK_SIZE].root![to % CHUNK_SIZE] = take moving.directory![i / CHUNK_SIZE].root![i % CHUNK_SIZE]
+            self.directory![to / CHUNK_SIZE].length += 1
             i += 1
         }
         var c = 0
@@ -237,16 +237,16 @@ strategy<T, A> for ChunkedArray<T, A> {
             moving.directory![c].length = 0       // блоки moving остаются выделенными и пустыми
             c += 1
         }
-        count += moving.count
+        self.count += moving.count
         moving.count = 0
     }
 
     public mut fn append<I: ValueIterator<T>>(contentsOf: mut I) nothrows {
         #if I conforms CountedIterator<T>
-            ensureChunks(self, required: (count + contentsOf.remaining + CHUNK_SIZE - 1) / CHUNK_SIZE)   // блоки для всех значений сразу
+            ensureChunks(self, required: (self.count + contentsOf.remaining + CHUNK_SIZE - 1) / CHUNK_SIZE)   // блоки для всех значений сразу
         #endif
         while let value = contentsOf.next() {
-            append(value: take value)
+            self.append(value: take value)
         }
     }
 }
@@ -254,10 +254,10 @@ strategy<T, A> for ChunkedArray<T, A> {
 strategy<T: Copyable, A> for ChunkedArray<T, A> {
     // блоки для всех копий берутся сразу, затем копируется каждый элемент
     public mut fn append(contentsOf: read Slice<T>) nothrows {
-        ensureChunks(self, required: (count + contentsOf.count + CHUNK_SIZE - 1) / CHUNK_SIZE)
+        ensureChunks(self, required: (self.count + contentsOf.count + CHUNK_SIZE - 1) / CHUNK_SIZE)
         var i = 0
         while i < contentsOf.count {
-            append(value: copy contentsOf[i])
+            self.append(value: copy contentsOf[i])
             i += 1
         }
     }

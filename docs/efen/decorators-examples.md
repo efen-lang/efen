@@ -144,8 +144,8 @@ class UserController {
     var logger: Logger
 
     fn getUser(id: Int) -> User {
-        logger.info("Fetching user: ${id}")
-        return userService.find(id)
+        self.logger.info("Fetching user: ${id}")
+        return self.userService.find(id)
     }
 }
 ```

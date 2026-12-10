@@ -229,18 +229,18 @@ open class Container<T: Movable> {
     var items: Vector<T> = []
 
     mut fn add(item: own T) {
-        items.append(take item)
+        self.items.append(take item)
     }
 }
 
 class Stack<T: Movable>: Container<T> {
     mut fn push(item: own T) {
-        add(take item)
+        self.add(take item)
     }
 
     mut fn pop -> own T? {
-        if items.count > 0 {
-            return items.removeLast()
+        if self.items.count > 0 {
+            return self.items.removeLast()
         }
         return null
     }
@@ -293,7 +293,7 @@ class Person {
     var age: Int
 
     fn equals(other: Person) -> Bool {
-        return age == other.age
+        return self.age == other.age
     }
 }
 ```
@@ -776,7 +776,7 @@ strategy for Machine<...State, Step> {
     generic Step: InlineClosure<(state: mut Record<...State>, input: Int) -> Int>
 
     mut fn feed(input: Int) -> Int {
-        return Step(state: state, input: input) // состояние передано параметром
+        return Step(state: self.state, input: input) // состояние передано параметром
     }
 }
 
@@ -1425,7 +1425,7 @@ fn processSameElements
 mut fn removeAll
     requires T conforms ImplicitlyDestroyable
 mut fn removeLast -> own T?
-    ensures result == null ==> count == 0
+    ensures result == null ==> self.count == 0
 ```
 
 Условие у строки `generic`, строки `invariants` и `requires`, которые читают только параметры обобщённого объявления, —
@@ -1606,7 +1606,7 @@ class Box<T> {
         conforms Copyable
 
         fn copy -> Box<T> {
-            return Box(copy value)
+            return Box(copy self.value)
         }
     #endif
 }

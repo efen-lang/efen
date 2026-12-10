@@ -38,101 +38,101 @@ strategy<T, A> for Vector<T, A> {
     // доводит ёмкость до той, которой достигло бы добавление по одному: те же шаги, одно выделение
     public mut fn reserve(room: Int) nothrows
         requires room >= 0
-        ensures capacity - count >= room
+        ensures self.capacity - self.count >= room
     {
-        var next = capacity
-        while next - count < room {
+        var next = self.capacity
+        while next - self.count < room {
             next = max(8, next * 2)
         }
-        if next != capacity {
+        if next != self.capacity {
             grow(self, to: next)
         }
     }
 
     public mut fn append(value: own T) nothrows {
-        if count == capacity {
-            grow(self, to: max(8, capacity * 2))
+        if self.count == self.capacity {
+            grow(self, to: max(8, self.capacity * 2))
         }
-        items![count] = take value
-        count += 1
+        self.items![self.count] = take value
+        self.count += 1
     }
 
     public edit fn append(value: own T) nofail   // запас взят заранее: ни один слот не двигается
-        requires count < capacity
+        requires self.count < self.capacity
     {
-        items![count] = take value
-        count += 1
+        self.items![self.count] = take value
+        self.count += 1
     }
 
     // переносит элементы moving по порядку с начала и оставляет его пустым; если reserve бросит, ничего не перенесено
     public mut fn append(moving: mut Vector<T, A>) nothrows {
-        reserve(room: moving.count)
+        self.reserve(room: moving.count)
         if let old = take moving.items {
             var i = 0
             while i < moving.count {
-                items![count + i] = take old[i]
+                self.items![self.count + i] = take old[i]
                 i += 1
             }
             A.deallocate(ptr: old as Pointer)   // ни один слот не инициализирован: память возвращается аллокатору
         }
-        count += moving.count
+        self.count += moving.count
         moving.count = 0
         moving.capacity = 0
     }
 
     public mut fn append<I: ValueIterator<T>>(contentsOf: mut I) nothrows {
         #if I conforms CountedIterator<T>
-            reserve(room: contentsOf.remaining)     // число значений известно заранее: один рост
+            self.reserve(room: contentsOf.remaining)     // число значений известно заранее: один рост
         #endif
         while let value = contentsOf.next() {
-            append(value: take value)
+            self.append(value: take value)
         }
     }
 
     public mut fn insert(index: Int, value: own T)
-        requires index >= 0 && index <= count
+        requires index >= 0 && index <= self.count
     {
-        reserve(room: 1)
-        var i = count
+        self.reserve(room: 1)
+        var i = self.count
         while i > index {
-            items![i] = take items![i - 1]
+            self.items![i] = take self.items![i - 1]
             i -= 1
         }
-        items![index] = take value
-        count += 1
+        self.items![index] = take value
+        self.count += 1
     }
 
     public mut fn remove(index: Int) -> own T? {
-        guard index >= 0 && index < count else { return null }
-        let removed = take items![index]
+        guard index >= 0 && index < self.count else { return null }
+        let removed = take self.items![index]
         var i = index
-        while i + 1 < count {
-            items![i] = take items![i + 1]
+        while i + 1 < self.count {
+            self.items![i] = take self.items![i + 1]
             i += 1
         }
-        count -= 1
+        self.count -= 1
         return removed
     }
 
     public mut fn replace(index: Int, value: own T) -> own T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
-        let previous = take items![index]
-        items![index] = take value
+        let previous = take self.items![index]
+        self.items![index] = take value
         return previous
     }
 
     public mut fn drain(each: (own T) -> Void nofail) {
-        if let old = take items {
+        if let old = take self.items {
             var i = 0
-            while i < count {
+            while i < self.count {
                 each(take old[i])
                 i += 1
             }
             A.deallocate(ptr: old as Pointer)   // ни один слот не инициализирован: память возвращается аллокатору
         }
-        count = 0
-        capacity = 0
+        self.count = 0
+        self.capacity = 0
     }
 }
 
@@ -140,33 +140,33 @@ strategy<T, A> for Vector<T, A> {
     implements Disposable
 
     fn dispose {
-        if let old = take items {
+        if let old = take self.items {
             var i = 0
-            while i < count {
+            while i < self.count {
                 let dead = take old[i]          // значение T уничтожается в конце шага
                 i += 1
             }
             A.deallocate(ptr: old as Pointer)   // ни один слот не инициализирован: память возвращается аллокатору
         }
-        count = 0
-        capacity = 0
+        self.count = 0
+        self.capacity = 0
     }
 }
 
 strategy<T: Copyable, A> for Vector<T, A> {
     public fn read(index: Int) -> T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
-        return copy items![index]
+        return copy self.items![index]
     }
 
     // один reserve, затем копия каждого элемента; для ImplicitlyCopyable генератор кода пишет одно блочное копирование
     public mut fn append(contentsOf: read Slice<T>) nothrows {
-        reserve(room: contentsOf.count)
+        self.reserve(room: contentsOf.count)
         var i = 0
         while i < contentsOf.count {
-            items![count] = copy contentsOf[i]
-            count += 1
+            self.items![self.count] = copy contentsOf[i]
+            self.count += 1
             i += 1
         }
     }
@@ -186,13 +186,13 @@ strategy VectorAccess for Vector<T, A> {
     conforms Sliceable<Item: Access T>
 
     Access fn at(index: Int) -> &Access<self.items![index]> T nothrows {
-        guard index >= 0 && index < count else { throw BoundsError() }
-        return &items![index]
+        guard index >= 0 && index < self.count else { throw BoundsError() }
+        return &self.items![index]
     }
 
     Access fn slice(start: Int, end: Int) -> &Access<self.items![start ..< end]> Slice<T> nothrows {
-        guard 0 <= start && start <= end && end <= count else { throw BoundsError() }
-        return &items![start ..< end]
+        guard 0 <= start && start <= end && end <= self.count else { throw BoundsError() }
+        return &self.items![start ..< end]
     }
 }
 
@@ -202,9 +202,9 @@ strategy VectorSwap for Vector<T, A> {
     conforms Swappable
 
     edit fn swapAt(i: Int, j: Int) nothrows {
-        guard i >= 0 && i < count && j >= 0 && j < count else { throw BoundsError() }
+        guard i >= 0 && i < self.count && j >= 0 && j < self.count else { throw BoundsError() }
         if i != j {
-            swap(items![i], items![j])
+            swap(self.items![i], self.items![j])
         }
     }
 }

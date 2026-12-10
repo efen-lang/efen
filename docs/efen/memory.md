@@ -189,7 +189,7 @@ class Box {
     }
     
     fn print {
-        print("Point(x: ${point.x}, y: ${point.y}")
+        print("Point(x: ${self.point.x}, y: ${self.point.y}")
     }
 }
 
@@ -245,15 +245,15 @@ aspect ArcCounter {
     private var refCount: UInt
 
     mut fn retain {
-        refCount += 1
+        self.refCount += 1
     }
 
     mut fn release {
-        if unlikely(refCount == 0) {
+        if unlikely(self.refCount == 0) {
             error("Release called on object with refCount 0")
         }
-        refCount -= 1
-        if refCount == 0 {
+        self.refCount -= 1
+        if self.refCount == 0 {
             // уничтожение объекта: деструкторы, поля, память (disposable.md)
         }
     }

@@ -101,56 +101,56 @@ private fn unlinkAt<T: Movable>(list: mut DoublyList<T>, index: Int) -> anchor N
 
 strategy<T> for DoublyList<T> {
     public edit fn pushFirst(value: own T) {
-        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
+        let newCount = self.count + 1     // сначала: переполнение здесь оставляет структуру целой
         let node = newNode(take value)
-        if let first = head {
+        if let first = self.head {
             first.prev = node
         }
-        node.next = tie head
-        head = tie node
-        if tail == null {
-            tail = head
+        node.next = tie self.head
+        self.head = tie node
+        if self.tail == null {
+            self.tail = self.head
         }
-        count = newCount
+        self.count = newCount
     }
 
     public edit fn append(value: own T) {
-        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
+        let newCount = self.count + 1     // сначала: переполнение здесь оставляет структуру целой
         let node = newNode(take value)
-        if let last = tail {
+        if let last = self.tail {
             node.prev = last
             last.next = tie node
         } else {
-            head = tie node
+            self.head = tie node
         }
-        tail = node
-        count = newCount
+        self.tail = node
+        self.count = newCount
     }
 
     public edit fn insert(index: Int, value: own T)
-        requires index >= 0 && index <= count
+        requires index >= 0 && index <= self.count
     {
         if index == 0 {
-            pushFirst(take value)
+            self.pushFirst(take value)
             return
         }
-        if index == count {
-            append(take value)
+        if index == self.count {
+            self.append(take value)
             return
         }
 
-        let newCount = count + 1     // сначала: переполнение здесь оставляет структуру целой
+        let newCount = self.count + 1     // сначала: переполнение здесь оставляет структуру целой
         let node = newNode(take value)
         let before = nodeAt(self, index: index - 1)
         node.prev = before
         node.next = tie before.next
         node.next!.prev = node
         before.next = tie node
-        count = newCount
+        self.count = newCount
     }
 
     public mut fn remove(index: Int) -> own T? {
-        guard index >= 0 && index < count else { return null }
+        guard index >= 0 && index < self.count else { return null }
         let node = unlinkAt(self, index: index) ?? return null
         let value = take node.value
         let dead = node as own Nodes<T>.Item
@@ -158,7 +158,7 @@ strategy<T> for DoublyList<T> {
     }
 
     public mut fn replace(index: Int, value: own T) -> own T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
         let node = nodeAtMut(self, index: index)
         return replace(node.value, take value)
@@ -169,23 +169,23 @@ strategy<T> for DoublyList<T> {
     implements Disposable
 
     fn dispose {
-        tail = null
-        while let node = tie head {
-            head = tie node.next
-            if let newHead = head {
+        self.tail = null
+        while let node = tie self.head {
+            self.head = tie node.next
+            if let newHead = self.head {
                 newHead.prev = null
             }
             let dead = node as own Nodes<T>.Item     // указателей на узел нет; в конце шага value уничтожается, память возвращается
         }
-        count = 0
+        self.count = 0
     }
 }
 
 strategy<T: Copyable> for DoublyList<T> {
     public fn read(index: Int) -> T
-        requires index >= 0 && index < count
+        requires index >= 0 && index < self.count
     {
-        var current = head!
+        var current = self.head!
         var position = 0
         while position < index {
             current = current.next!
