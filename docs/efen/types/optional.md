@@ -34,50 +34,48 @@ let values: [Int]?          // массив целых или null
 let callback: ((Int) -> Void)?  // функция или null
 ```
 
-Каноническая запись опционального типа — `T?`. `Option<T>` — стандартный обобщённый псевдоним
-`T?`, который пишется только для вложенного опционального типа; `Option<Int>` вместо `Int?`
-и `T | null` получают диагностику стиля. Значения записываются только `null` и
-самим значением:
+Каноническая запись опционального типа — `T?`: встроенная короткая запись компилятора для типа рантайма
+`Optional<T>`. Псевдонимом (`alias`) её не объявить. Полное имя `Optional<T>` пишется только для вложенного
+опционального типа; `Optional<Int>` вместо `Int?` и `T | null` получают диагностику стиля. Значения записываются
+только `null` и самим значением:
 
 ```efen
-alias Option<T> = T?
-
 let number: Int? = 42
 let absent: Int? = null
 ```
 
-Право перед `T?` относится к значению внутри: `edit T?` — это `Option<edit T>`, `read T?` — `Option<read T>`,
-`&edit T?` — `Option<&edit T>`. Это сахар: компилятор раскрывает его при переводе в HIR, и FLOW видит обычный
+Право перед `T?` относится к значению внутри: `edit T?` — это `Optional<edit T>`, `read T?` — `Optional<read T>`,
+`&edit T?` — `Optional<&edit T>`. Это сахар: компилятор раскрывает его при переводе в HIR, и FLOW видит обычный
 обобщённый тип. Поле значения у `T?` без права владеет им, поэтому `let x: Name? = n` с некопируемым `n` — ошибка:
 пишут `take n` или `copy n`. У `T?` с правом поле заимствует, поэтому `show(o: n)` при `o: read Name?` передаёт
 заимствование `n` во временное опциональное значение, а `o!` внутри функции имеет тип `read Name` и целиком не
 пишется.
 
 ```efen
-fn reshape(o: edit Shape?) {            // Option<edit Shape>
+fn reshape(o: edit Shape?) {            // Optional<edit Shape>
     o!.name = "b"                       // запись поля внутри заимствованного значения
     o! = Shape.square(side: 1)          // ошибка: edit не переписывает заимствованное значение целиком
 }
 var n = Shape.circle(name: "a")
-reshape(o: n)                           // поле временного Option заимствует n
+reshape(o: n)                           // поле временного Optional заимствует n
 ```
 
 Вложенный опциональный тип сохраняет каждый уровень отсутствия значения:
 
 ```efen
-Option<Option<String>>
-Option<String?>
+Optional<Optional<String>>
+Optional<String?>
 ```
 
 Обе записи различают отсутствие внешнего уровня и присутствующий внешний уровень
 с `null` внутри. Повторение постфиксного оператора не является синтаксисом типа:
-`String??` — ошибка; вложенность записывается через `Option<Option<String>>`. Значение
+`String??` — ошибка; вложенность записывается через `Optional<Optional<String>>`. Значение
 вложенного уровня задаётся через тип:
 
 ```efen
 let inner: String? = null
-let outer: Option<String?> = inner      // внешний уровень есть, внутри null
-let empty: Option<String?> = null       // внешнего уровня нет
+let outer: Optional<String?> = inner      // внешний уровень есть, внутри null
+let empty: Optional<String?> = null       // внешнего уровня нет
 ```
 
 <a id="зачем-нужны-optional"></a>
@@ -320,16 +318,28 @@ slot?.job = take pending         // slot == null: pending сохраняет з�
 ### 5. Явное извлечение: `!`
 
 `x!` разворачивает `T?` в `T`. Если значение `null`, бросается
-`NullUnwrapError`; исключение входит в выведенный `throws` функции, как и
+`MissingOptionalError`; исключение входит в выведенный `throws` функции, как и
 у контекстного извлечения. Таким образом, `!` явно выбирает поведение
-при отсутствии значения: возникает `NullUnwrapError`.
+при отсутствии значения: возникает `MissingOptionalError`.
+
+`x!` — вызов `unwrap`, `x != null` — вызов `hasValue`, `if let` — `hasValue`, затем `unwrap`. Контракты этих
+операций объявлены в `lang::`, тип `Optional<T>` и его стратегии даёт рантайм
+([роли рантайма](../runtime/lang-roles.md#где-что-лежит)):
+
+```efen
+read fn hasValue -> Bool nothrows
+read fn unwrap -> &read<self.value> T throws only MissingOptionalError
+    ensures throws MissingOptionalError <==> !hasValue()
+```
+
+После `x != null` вызов `x!` по `ensures` не бросает.
 
 ```efen
 let optionalNumber: Int? = 42
 let number = optionalNumber!  // Int = 42
 
 let empty: Int? = null
-let value = empty!            // бросает NullUnwrapError
+let value = empty!            // бросает MissingOptionalError
 ```
 
 Используйте `!`, когда отсутствие значения должно приводить к ошибке.
@@ -508,7 +518,9 @@ let required: T = dictionary["key"]
 // OptionalOrThrow<T>.coerce(dictionary["key"])
 ```
 
-Отсутствующее значение бросает `NullUnwrapError`. Этот эффект участвует в
+Стратегия одна: `coerce(value: read T?) -> read<value!> T` возвращает псевдоним значения внутри опционального.
+Копию копируемого значения даёт общее правило связывания ([стратегии](../strategies.md)).
+Отсутствующее значение бросает `MissingOptionalError`. Этот эффект участвует в
 обычном выводе `throws`. Точное совпадение `T?` имеет приоритет, цепочки преобразований
 не строятся, а без ожидаемого типа разворачивание не выполняется.
 
@@ -568,8 +580,8 @@ let result = empty.map => value * 2  // Int? = null
 let optionalString: String? = "42"
 let number = optionalString.flatMap => parseInt(value)  // Int?
 
-// Без flatMap получили бы Option<Int?>
-let nested = optionalString.map => parseInt(value)  // Option<Int?>: вложенный опциональный тип
+// Без flatMap получили бы Optional<Int?>
+let nested = optionalString.map => parseInt(value)  // Optional<Int?>: вложенный опциональный тип
 ```
 
 ## Лучшие практики
@@ -706,7 +718,7 @@ fn findArea(shape: Shape?) -> Int? {
 ## Внутреннее представление
 
 Тип `T?` описывает значение типа `T`, которое может отсутствовать.
-`Option<T>` — стандартный псевдоним этого же типа.
+`T?` — короткая запись типа `Optional<T>`.
 
 Способ хранения `T?` в памяти задаётся в типе и может зависеть от целевой платформы.
 Отдельный признак наличия значения нужен не всегда: иногда отсутствие можно
@@ -719,7 +731,7 @@ let value: Int? = 42
 let empty: Int? = null
 ```
 
-Для вложенного типа `Option<Option<T>>` представление в памяти должно
+Для вложенного типа `Optional<Optional<T>>` представление в памяти должно
 различать три случая: внешнее значение отсутствует; внешнее значение есть,
 но внутреннее равно `null`; оба уровня присутствуют и содержат значение `T`.
 
@@ -734,7 +746,7 @@ let empty: Int? = null
 
 Это правило действует для класса с `@abi(c)`, если у него нет `@c` либо
 `@c` задаёт указательный тип C. Оно уже определено языком; объявлять для
-такого класса объявление `type Option<T>` с блоком хранения нельзя.
+такого класса объявление `type Optional<T>` с блоком хранения нельзя.
 
 Если параметр `&out T?` позволяет функции C записать указатель в переменную
 вызывающего, в C передаётся адрес этой переменной. Для указательного типа
@@ -749,7 +761,7 @@ let empty: Int? = null
 Модуль типа `T` может описать такое правило для `T?`:
 
 ```efen
-type Option<T> {
+type Optional<T> {
     representation Raw<I>
     null: c
 }
@@ -771,7 +783,7 @@ type Option<T> {
 type Descriptor: Int32 { value >= 0 }
 
 @platform(os: "linux")
-public type Option<File> {
+public type Optional<File> {
     representation Raw<Int32>
     null: -1
 }
@@ -786,15 +798,15 @@ var fds: [File?] = [null, null]
 Если такое представление не объявлено, используется обычное хранение
 с отдельным признаком наличия значения. Этот признак также называют тегом.
 
-Объявление `type Option<T>` с блоком хранения задаёт только способ хранения уже
+Объявление `type Optional<T>` с блоком хранения задаёт только способ хранения уже
 существующего типа. Новый отдельный тип при этом не создаётся:
-`T?` и `Option<T>` остаются одним типом.
+`T?` и `Optional<T>` остаются одним типом.
 
 <a id="как-хранится-вложенный-optional"></a>
 
 ### Как хранится вложенный опциональный тип
 
-У `Option<T?>` два уровня, поэтому одного обозначения `null` недостаточно.
+У `Optional<T?>` два уровня, поэтому одного обозначения `null` недостаточно.
 Нужно различать три случая:
 
 | Состояние | Как оно хранится |

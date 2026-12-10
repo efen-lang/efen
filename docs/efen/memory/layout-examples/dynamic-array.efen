@@ -102,10 +102,10 @@ strategy<T, A> for Vector<T, A> {
         self.count += 1
     }
 
-    public mut fn remove(index: Int) -> own T? {
-        guard index >= 0 && index < self.count else { return null }
-        let removed = take self.items![index]
-        var i = index
+    public mut fn remove(at: Int) -> own T? {
+        guard at >= 0 && at < self.count else { return null }
+        let removed = take self.items![at]
+        var i = at
         while i + 1 < self.count {
             self.items![i] = take self.items![i + 1]
             i += 1

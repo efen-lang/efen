@@ -129,7 +129,6 @@ alias Parser = (String) -> Result?
 ### Объявление параметров
 
 ```efen
-alias Option<T> = T?
 alias ValueOrError<T> = (T | Exception)
 alias Pair<T, U> = (T, U)
 ```

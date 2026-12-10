@@ -85,7 +85,7 @@ fn process(arr: [Int], index: Int) -> Int {
 
 // Компилятор автоматически добавит проверки:
 fn process(arr: [Int], index: Int) -> Int {
-    if index < 0 || index >= arr.count() {
+    if index < 0 || index >= arr.count {
         panic("Index out of bounds")
     }
     return arr[index] * 2

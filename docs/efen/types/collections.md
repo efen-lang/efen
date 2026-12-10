@@ -464,8 +464,14 @@ let slice8 = &arr[..<3]     // [10, 20, 30] - от начала до индек�
 
 ## Массивы, векторы, множества и словари
 
-Массивы, векторы, множества, словари и другие коллекции реализуются в библиотеках,
-которые можно подключить к проекту.
+Массив `[T]` и словарь `[K: V]` — типы рантайма; векторы, множества и другие коллекции реализуются в
+библиотеках, которые можно подключить к проекту.
+
+Каждая возможность коллекции — отдельный контракт из `lang::`, и тип собирает свой набор: `Array` соответствует
+`Indexable`, `Sliceable` и `Swappable`; `Vector` добавляет к ним `Appendable`, `Reservable` и `RoomAppendable`;
+словарь — `KeyIndexable`, `KeyInsertable` и `KeyRemovable`. Удаление по индексу пишется `remove(at:)`. Каждый
+изменяющий член контракта пишет пометкой пути, что он меняет
+([контракты операторов](../runtime/lang-roles.md#контракты-операторов)).
 
 ### Массив заданной длины
 
@@ -808,7 +814,7 @@ for item in take collection {
 
 **Правило.** `next` возвращает элемент или `null` в конце обхода, и цикл снимает ровно один уровень опционального
 типа. Когда элемент сам опционален, `next` у `Iterator` возвращает ссылку на слот типа `Int?` или `null`: тип
-`&read<Src> (Int?)?` ([опциональные типы](optional.md)); у `ValueIterator` — вложенный тип `Option<Int?>`. Элемент
+`&read<Src> (Int?)?` ([опциональные типы](optional.md)); у `ValueIterator` — вложенный тип `Optional<Int?>`. Элемент
 `null` и конец обхода — разные значения.
 
 ```efen
@@ -957,8 +963,8 @@ let sum = numbers.reduce(0, (acc, x) => acc + x)  // 15
 // fold - алиас для reduce
 let product = numbers.fold(1, (acc, x) => acc * x)  // 120
 
-// count - подсчёт элементов
-let count = numbers.count()  // 5
+// count - число элементов: у коллекции это свойство `count` контракта `Indexable`
+let count = numbers.count  // 5
 
 // sum - сумма элементов (для числовых типов)
 let total = numbers.sum()  // 15
@@ -1150,7 +1156,7 @@ class IntListIterator {
     }
 
     mut fn next -> Int? {
-        if self.index >= self.items.count() {
+        if self.index >= self.items.count {
             return null
         }
 

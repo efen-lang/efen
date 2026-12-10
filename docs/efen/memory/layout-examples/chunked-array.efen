@@ -94,10 +94,10 @@ strategy<T, A> for ChunkedArray<T, A> {
         self.count = newCount
     }
 
-    public mut fn remove(index: Int) -> own T? {
-        guard index >= 0 && index < self.count else { return null }
-        let removed = take self.directory![index / CHUNK_SIZE].root![index % CHUNK_SIZE]
-        var i = index
+    public mut fn remove(at: Int) -> own T? {
+        guard at >= 0 && at < self.count else { return null }
+        let removed = take self.directory![at / CHUNK_SIZE].root![at % CHUNK_SIZE]
+        var i = at
         while i + 1 < self.count {
             movePosition(self, from: i + 1, to: i)
             i += 1

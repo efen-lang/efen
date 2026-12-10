@@ -330,9 +330,9 @@ private fn unlinkAt<T: Movable>(list: mut DoublyList<T>, index: Int) -> anchor N
 }
 
 strategy<T> for DoublyList<T> {
-    public mut fn remove(index: Int) -> own T? {
-        guard index >= 0 && index < self.count else { return null }
-        let node = unlinkAt(self, index: index) ?? return null
+    public mut fn remove(at: Int) -> own T? {
+        guard at >= 0 && at < self.count else { return null }
+        let node = unlinkAt(self, index: at) ?? return null
         let value = take node.value
         let dead = node as own Nodes<T>.Item
         return value

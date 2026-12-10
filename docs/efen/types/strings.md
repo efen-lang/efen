@@ -238,7 +238,7 @@ text.substring(7)             // "World!"
 text[0..<5]                    // "Hello" (срез)
 text[7..]                     // "World!"
 
-text.slice(0, 5)              // "Hello"
+text.slice(start: 0, end: 5)  // "Hello"
 ```
 
 ### Преобразование регистра

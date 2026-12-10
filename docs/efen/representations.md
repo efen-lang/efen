@@ -85,13 +85,13 @@ type ParticleSoA: Array<Particle, soa>
 
 ```efen
 @platform(os: "linux")
-public type Option<File> {
+public type Optional<File> {
     representation Raw<Int32>
     null: -1
 }
 ```
 
-Это не номинальный тип: `File?` и `Option<File>` — один тип, объявление задаёт только способ хранения. `File?` — одно
+Это не номинальный тип: `File?` и `Optional<File>` — один тип, объявление задаёт только способ хранения. `File?` — одно
 `Int32`, `-1` — пустое значение; компилятор проверяет, что `-1` не входит в уточнение `File`. Подробно —
 [опциональные типы](types/optional.md#внутреннее-представление).
 

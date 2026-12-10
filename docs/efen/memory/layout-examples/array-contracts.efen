@@ -11,6 +11,6 @@ contract ResizableSequence<Element> {
         requires Element conforms Movable
     mut fn insert(index: Int, value: own Element)
         requires Element conforms Movable
-    mut fn remove(index: Int) -> own Element?
+    mut fn remove(at: Int) -> own Element?
         requires Element conforms Movable
 }

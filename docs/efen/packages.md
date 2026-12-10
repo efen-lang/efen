@@ -98,9 +98,9 @@ strategy<T> for Vector<T> {
         ensures self.count == previous(self.count) + 1
     model { self.elements.append(take value) }
 
-    public mut fn remove(index: Int) -> own T? nocontext without Waiting
-        ensures (result == null) == (index < 0 || index >= previous(self.count))
-    model { self.elements.remove(index) }
+    public mut fn remove(at: Int) -> own T? nocontext without Waiting
+        ensures (result == null) == (at < 0 || at >= previous(self.count))
+    model { self.elements.remove(at: at) }
 }
 
 strategy<T> for Vector<T> {

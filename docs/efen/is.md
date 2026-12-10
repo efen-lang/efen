@@ -44,7 +44,7 @@ let c = shape as Circle               // не Circle → CastError
 - `as`, тип которого доказан из фактов (внутри ветки `match s.getClass` с `case Circle`), проверки не делает. `as`
   вверх по иерархии (`circle as Shape`) — ошибка: это не проверка; класс становится базой или интерфейсом неявно, по
   ожидаемому типу ([интерфейсы](interfaces.md)).
-- `x as T` и `(x as? T)!` различаются ошибкой: `CastError` или `NullUnwrapError`.
+- `x as T` и `(x as? T)!` различаются ошибкой: `CastError` или `MissingOptionalError`.
 
 ### Откуда ответ
 

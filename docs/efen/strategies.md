@@ -305,8 +305,10 @@ strategy XMLPersistence for DataStorage {
     }
 }
 
+// Ошибка при формировании области, ещё до вызова: JSONPersistence и XMLPersistence
+// одного приоритета и обе дают save и load для DataStorage
 let storage = DataStorage(data: ["item1"])
-storage.save() // Ошибка: JSONPersistence и XMLPersistence одинаково подходят
+storage.save()
 ```
 
 ### Правила выбора стратегии
@@ -432,17 +434,14 @@ strategy for Resolve<AllocatorType<let T>> {
 ```efen
 strategy OptionalOrThrow<T> for T {
     conforms Coerce<T?>
-    static fn coerce(value: own T?) -> T throws NullUnwrapError {
-        if let result = take value {
-            return result
-        }
-
-        throw NullUnwrapError()
+    static fn coerce(value: read T?) -> read<value!> T throws MissingOptionalError {
+        return value!
     }
 }
 ```
 
-Если источник имеет тип `T?`, а контекст требует `T`, компилятор может вставить
+Стратегия одна для всех `T`: `coerce` возвращает псевдоним значения внутри `value`, а копию копируемого значения
+даёт общее правило связывания. Если источник имеет тип `T?`, а контекст требует `T`, компилятор может вставить
 `OptionalOrThrow<T>.coerce`. Точное совпадение с ожидаемым `T?` всегда имеет
 приоритет. При отсутствии ожидаемого типа значение сохраняет `T?`. Исключение
 вставленной стратегии участвует в выводе `throws` вызывающей функции.
@@ -645,7 +644,9 @@ error: expected Dictionary<shop::Key, Int> [Hashable = lib::KeyHash],
 ### Совместимость стратегий
 
 Стратегии **совместимы**, если они не определяют методы с одинаковыми сигнатурами.
-Совместимые стратегии могут быть подключены одновременно:
+Совместимые стратегии действуют одновременно. Видимые стратегии текущего пакета участвуют в выборе вместе, как
+в примере ниже; стратегию из пакета-зависимости, который целевым типом не владеет, текущий пакет выбирает через
+`provide` ([правила выбора](#правила-выбора-стратегии)):
 
 ```efen
 strategy Logging for DataStorage {
@@ -659,9 +660,6 @@ strategy Validation for DataStorage {
         return !self.data.isEmpty
     }
 }
-
-use Logging
-use Validation
 
 let storage = DataStorage(data: ["item1"])
 storage.validate()  // Из Validation
