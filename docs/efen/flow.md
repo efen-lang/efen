@@ -292,7 +292,7 @@ flow {
 Функции могут быть объявлены с использованием `flow`, что позволяет создавать монадические функции-генераторы.
 
 ```efen
-flow fetchAndProcess -> Result<Data, Error> {
+flow fetchAndProcess -> Result<Data, Exception> {
     user <- getUser()
     data <- fetchData(user)
     processed <- processData(data)

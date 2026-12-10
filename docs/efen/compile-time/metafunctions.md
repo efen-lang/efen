@@ -515,7 +515,7 @@ meta fn conditionalCheck(enableCheck: Bool, varName: Identifier) -> InlineClosur
     if enableCheck {
         let checkCode = efen::code {
             if ${varName} < 0 {
-                throw Error("Value must be non-negative")
+                throw Exception("Value must be non-negative")
             }
         }
         return inline { ${checkCode} }
@@ -700,7 +700,7 @@ fn concat(suffix: String) -> Identifier
 meta fn bad(varName: String) -> InlineClosure {
     return inline {
         if ${varName} < 0 {  // ❌ ОШИБКА КОМПИЛЯЦИИ
-            throw Error("negative")
+            throw Exception("negative")
         }
     }
 }
@@ -713,7 +713,7 @@ use efen::*
 meta fn good(varName: Identifier) -> InlineClosure {
     return inline {
         if ${varName} < 0 {  // ✅ OK - проверено компилятором
-            throw Error("negative")
+            throw Exception("negative")
         }
     }
 }
@@ -2248,7 +2248,7 @@ meta fn withResource<R: Disposable, T>(acquire: inline -> R, use: inline (R) -> 
     return inline {
         var resource: R? = null
         var result: T? = null
-        var error: Error? = null
+        var error: Exception? = null
 
         try {
             resource = acquire()

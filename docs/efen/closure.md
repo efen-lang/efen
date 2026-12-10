@@ -1133,7 +1133,7 @@ numbers.reduce(0, (acc, x) => acc + x)
 Для функций с несколькими замыканиями:
 
 ```efen
-fn loadData(onSuccess: (Data) -> Void, onError: (Error) -> Void) {
+fn loadData(onSuccess: (Data) -> Void, onError: (Exception) -> Void) {
     // тело не важно для примера
 }
 
@@ -1142,7 +1142,7 @@ loadData(
     onSuccess: (data: Data) -> Void {
         print("Success: ${data}")
     },
-    onError: (error: Error) -> Void {
+    onError: (error: Exception) -> Void {
         print("Error: ${error}")
     }
 )

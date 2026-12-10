@@ -344,7 +344,7 @@ let zipped = zip(numbers, letters)  // [(1, "a"), (2, "b"), (3, "c")]
 Алиасы типов также могут быть параметризованными типами:
 
 ```efen
-alias ValueOrError<T> = (T | Error)
+alias ValueOrError<T> = (T | Exception)
 alias Handler<T> = (T) -> Void
 alias Transformer<T, U> = (T) -> U
 
@@ -1342,13 +1342,13 @@ generic Buffer<T: Movable>: Type
 Анонимный конструктор записывается как лямбда-выражение над типами:
 
 ```efen
-type<T> => Future<Result<T, Error>>
+type<T> => Future<Result<T, Exception>>
 ```
 
 Например:
 
 ```efen
-Repository<User, type<T> => Future<Result<T, Error>>>
+Repository<User, type<T> => Future<Result<T, Exception>>>
 ```
 
 Лямбда-выражение над типами принимает типы при компиляции и возвращает тип.

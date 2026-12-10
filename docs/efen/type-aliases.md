@@ -130,12 +130,12 @@ alias Parser = (String) -> Result?
 
 ```efen
 alias Option<T> = T?
-alias ValueOrError<T> = (T | Error)
+alias ValueOrError<T> = (T | Exception)
 alias Pair<T, U> = (T, U)
 ```
 
-`Error` — класс, корень иерархии ошибок. `T` в `ValueOrError<T>` не пересекается с ним
-([правило объединений](#union-типы)).
+`Exception` — корень ошибок, которые обрабатывает код ([иерархия](throws.md#иерархия)). `T` в `ValueOrError<T>` не
+пересекается с ним ([правило объединений](#union-типы)).
 
 <a id="alias-функционального-типа-с-дженериками"></a>
 
@@ -169,7 +169,7 @@ let strings = map(numbers, (n) => String(n))
 ### Фиксация аргументов обобщённого типа
 
 ```efen
-alias ValueOrError<T> = (T | Error)
+alias ValueOrError<T> = (T | Exception)
 
 // Можно создать специализированные псевдонимы
 alias IntOrError = ValueOrError<Int>
@@ -199,13 +199,14 @@ alias C = (Drawable | Shape)     // ошибка: Shape реализует Drawa
 - Интерфейс, который реализует кто угодно, пересекается с любым классом, способным его реализовать, — в том числе
   с открытым классом, чей наследник может это сделать. Объединение с таким интерфейсом доказуемо, только если
   интерфейс ограничен `implements(…)` ([кто реализует интерфейс](interfaces.md#кто-реализует-интерфейс)) или
-  класс финальный и интерфейс не реализует. Поэтому `ValueOrError<T>` с неограниченным интерфейсом `T` — ошибка.
+  класс финальный и интерфейс не реализует. Поэтому `ValueOrError<T>` с неограниченным интерфейсом `T` — ошибка:
+  класс-исключение может его реализовать.
 - `T?` под правило не подпадает: это свой тип ([Optional](types/optional.md)).
 - Случаи, которые пересекаются, объявляют `variant` с именами (ниже).
 
 ```efen
 alias ID = (Int | String)
-alias Response = (Success | Error | Pending)
+alias Response = (Success | Exception | Pending)
 ```
 
 Если двум случаям нужны разные имена даже при одинаковых типах данных,
@@ -251,7 +252,7 @@ alias Timestamp = Int
 alias Duration = Int
 
 // Результаты операций
-alias UserResult = (User | Error)
+alias UserResult = (User | Exception)
 alias ValidationResult = (Bool, [String])
 ```
 
@@ -261,7 +262,7 @@ alias ValidationResult = (Bool, [String])
 
 ```efen
 alias SuccessCallback<T> = (T) -> Void
-alias ErrorCallback = (Error) -> Void
+alias ErrorCallback = (Exception) -> Void
 alias CompletionHandler<T> = (ValueOrError<T>) -> Void
 
 class HTTPClient {
@@ -348,7 +349,7 @@ alias UserTransformer = (User) -> User
 
 ```efen
 @deprecated("Use NewResult instead")
-alias OldResult = (Int | Error)
+alias OldResult = (Int | Exception)
 
 @experimental
 alias AsyncValueOrError<T> = Future<ValueOrError<T>>
@@ -467,7 +468,7 @@ let root = path"/usr/lib"    // Path
 ```efen
 alias UserID = String
 alias Point = (Int, Int)
-alias ValueOrError<T> = (T | Error)
+alias ValueOrError<T> = (T | Exception)
 ```
 
 ### Функциональные типы

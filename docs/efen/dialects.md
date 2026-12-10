@@ -378,7 +378,7 @@ dialect CronDialect {
         // Парсинг cron выражения
     }
 
-    fn validate(expr: CronExpression) -> Result<(), Error> {
+    fn validate(expr: CronExpression) -> Result<(), Exception> {
         // Валидация во время компиляции
         if !expr.isValid() {
             return .err(error: "Invalid cron expression")
