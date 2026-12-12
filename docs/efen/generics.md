@@ -827,7 +827,7 @@ let three = traced<(Int) -> Int, inline (x: Int) -> Int { x + 1 }>(2)
 | `holding` | `[HeldSource]` | запись `holds` перед типом: [что держит значение](types/function-type.md#что-держит-замыкание) этого типа |
 
 `FunctionParameter` — описание параметра: форма, право и тип, как они записаны (`mut Pool`, `own T`, `&out Int`,
-`&edit Int`), и отношение к другому параметру, если оно есть (`claim<pool> SlotBlock`, `read<dst?> T`,
+`&edit Int`), и отношение к другому параметру, если оно есть (`claim<pool> SlotBlock`, `read<dst, _> T`,
 `&edit<values[_]> Int`). `FunctionResult` — описание результата: форма — значение (`-> Shape?`), заимствование
 (`-> edit<list[_]> Shape?`) или ссылка (`-> &edit<list[_]> Shape?`), тип, а у заимствования и ссылки ещё право и
 источник. Другой параметр той же сигнатуры назван в них номером.
