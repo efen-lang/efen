@@ -442,13 +442,14 @@ parameterType
     ;
 
 formType
-    : '&' right sources? type              // ссылка: &edit Int, &out Int, &edit<list[_]> Shape?
-    | right sources? type                  // заимствование, `out` не бывает; у копируемого типа без & — копия
+    : '&' right (sources type? | type)     // ссылка: &edit Int, &out Int, &edit<list[_]> Shape?
+    | right (sources type? | type)         // заимствование, `out` не бывает; у копируемого типа без & — копия;
+                                           // без типа после пути — тип места, `?` после `>` — доступ или null
     | type                                 // значение
     ;
 
 sources
-    : '<' sourcePath (',' sourcePath)* '>' // путь: поле, ._, часть контракта, !, [index], [a ..< b], имя множества, [_]; `?` после источника
+    : '<' sourcePath (',' sourcePath)* (',' '_')? '>' // путь: поле, ._, часть контракта, !, [index], [a ..< b], имя множества, [_]; `_` — или другое место
     ;
 ```
 
