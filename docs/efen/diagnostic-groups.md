@@ -106,16 +106,20 @@ error[S.function-parameter-layout]: functions with more than three parameters us
 
 ### Warnings of the access rights `W.access`
 
-Предупреждение прав — право в сигнатуре шире того, что делает тело. Пример —
-`W.access.edit-suffices`: тело с параметром `mut` или метод `mut fn` не
-перемещает и не уничтожает ни одного объявленного члена множеств и не делает перехода
-состояния. Предупреждения нет у `open fn` и `override`, у реализации метода контракта или interface и у функции, которую кладут в тип функции с параметром `mut`. Исправление — право
-`edit` или `edit fn` ([ownership](types/ownership.md#что-делает-ссылку-недействительной),
-[доступ метода к self](contracts.md#доступ-метода-к-self)). Исправление решает
-автор: оно меняет обещание вызывающим.
+Предупреждение прав — право в сигнатуре шире того, что делает тело. Их два:
+
+- `W.access.read-suffices`: параметр `mut` или `edit` (у метода — `mut fn`, `edit fn`), через который тело только
+  читает. Исправление — право `read` (метод без пометки). Параметр `mut`, которому хватило бы `edit`,
+  предупреждения не даёт.
+- `W.access.unused-parameter`: параметр, который тело не использует, при любом праве, кроме `own`: взять значение,
+  чтобы оно кончилось, — это использование.
+
+Предупреждений нет у `open fn` и `override`, у реализации метода контракта или interface и у функции, которую кладут в тип функции с тем же правом параметра: там право задаёт не тело. Исправление решает автор: оно меняет обещание вызывающим
+([ownership](types/ownership.md#что-делает-ссылку-недействительной),
+[доступ метода к self](contracts.md#доступ-метода-к-self)).
 
 ```text
-warning[W.access.edit-suffices]: `list` keeps its existing slots; mark it `edit`
+warning[W.access.read-suffices]: `t` is declared `mut`, and the function only reads through it; mark it `read`
 ```
 
 ### Заметки и группа `Proof`

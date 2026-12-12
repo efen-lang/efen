@@ -375,17 +375,17 @@ fn pair<C: Cursors<Item>>(items: edit C, a: mut Cursor, b: mut Cursor) {
 не принимает. Исключение — класс над внешним значением: там право на объект вызова относится к слоту с сырым значением,
 а пометка метода — к внешнему объекту ([класс над внешним значением](classes.md#класс-над-внешним-значением)).
 
-Если тело `mut fn` не перемещает и не уничтожает ни одного объявленного элемента множеств
-`self` и не делает перехода состояния, компилятор выдаёт предупреждение
-`W.access.edit-suffices` и предлагает пометку `edit fn`. Предупреждения нет у `open fn` и `override`, у реализации метода контракта или интерфейса и у функции, которую кладут в тип функции с параметром `mut`:
+Если тело `mut fn` или `edit fn` только читает `self`, компилятор выдаёт предупреждение
+`W.access.read-suffices` и предлагает метод без пометки. `mut fn`, которому хватило бы `edit fn`, предупреждения не
+даёт. Предупреждения нет у `open fn` и `override`, у реализации метода контракта или интерфейса и у функции, которую
+кладут в тип функции с тем же правом параметра:
 
 ```efen
-class Chain {
-    var nodes: own LinkedList<Int>
-    set Elements: nodes[_]
+class Counter {
+    var total: Int
 
-    mut fn add(value: Int) {      // warning[W.access.edit-suffices]: mark it `edit fn`
-        self.nodes.append(value)  // новый узел; старые узлы не двигаются
+    mut fn current() -> Int {     // warning[W.access.read-suffices]: `self` is only read; drop `mut`
+        return self.total
     }
 }
 ```
