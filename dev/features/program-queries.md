@@ -168,7 +168,9 @@ shop::tests::cart       tests/cart.efen:12:5    test checkout "оформляе�
 Решение Edmond 2026-12-15: форму придумать на базе синтаксиса Efen. Это форма ответа, а не новая конструкция
 языка: в исходнике такой блок не пишется.
 
-Под прототипом стоит блок `layout ИМЯ { }`. Каждая строка блока — одно слово из закрытого списка и путь или
+Под прототипом стоит блок `layout { }`; имя после слова пишется только у `open layout`, потому что имя есть только у
+него (glossary.md, «`open layout`»). Слово `layout`, а не `invariants`: строки блока говорят, что вызов делает с
+памятью `layout`, а `invariants` в Efen — условие, которое верно всегда. Каждая строка блока — одно слово из закрытого списка и путь или
 выражение Efen. Пути пишутся как в пометке метода и в `set` (`graph.Vertices[_].neighbors`), состояние на входе — как
 `previous(…)` в `ensures`. Строки для вызывающего идут первыми, внутренний учёт `layout` — после.
 
@@ -186,7 +188,7 @@ shop::tests::cart       tests/cart.efen:12:5    test checkout "оформляе�
 ```text
 $ efen query summary graphs::Graph.removeVertex
 public fn removeVertex(graph: mut Graph, v: read<graph> Vertices.Item)      key 5c10e2f9
-layout Graph {                                                              выведено: layout
+layout {                                                              выведено: layout
     frees v                                   // указатели graph, равные v, кончаются
     mut<graph.Vertices[_].neighbors>          // обход neighbors любой вершины во время вызова — ошибка
     invariants
@@ -197,7 +199,7 @@ layout Graph {                                                              вы
 Множество, заданное по состоянию на входе (memory/layout-algorithm.md, «освобождённые рёбра»):
 
 ```text
-layout Graph {
+layout {
     frees e in graph.Edges where previous(e.from) == v || previous(e.to) == v
     slots Edges: -count
 }
