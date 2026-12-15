@@ -178,7 +178,7 @@ shop::tests::cart       tests/cart.efen:12:5    test checkout "оформляе�
 | `mut<ПУТЬ>`, `edit<ПУТЬ>` | вызов меняет структуру или значения по пути; обход этого пути у вызывающего ломается (`mut`) | `changes` |
 | `makes ПУТЬ` | вызов создаёт элементы по пути | `makes` |
 | `take ПУТЬ` | владение уходит из пути к результату или в другой путь | `moves` |
-| `keeps invariants` | инварианты `layout` восстановлены на этом выходе | `invariants` |
+| `invariants` или `invariants { СТРОКИ }` | инварианты `layout` восстановлены на этом выходе: все или только перечисленные строки, записанные как в блоке `invariants` типа | `invariants` |
 | `calls back`, `reenters`, `suspends` | наблюдение: вызов отдаёт управление чужому коду | `observes` |
 | `slots ПУТЬ: ±N` | учёт слотов: сколько взято у аллокатора и возвращено | `slots` |
 | `throws E ==> { … }` | те же строки для выхода исключением `E`, как `ensures throws E ==>` | `exits` |
@@ -189,7 +189,7 @@ public fn removeVertex(graph: mut Graph, v: read<graph> Vertices.Item)      key 
 layout Graph {                                                              выведено: layout
     frees v                                   // указатели graph, равные v, кончаются
     mut<graph.Vertices[_].neighbors>          // обход neighbors любой вершины во время вызова — ошибка
-    keeps invariants
+    invariants
     slots Vertices: -1
 }
 ```
