@@ -673,7 +673,7 @@ interface Repository {
 }
 
 class UserRepository {
-    conforms Repository
+    implements Repository
     
     fn find(id: Int) nothrows {
         // Обязаны обработать все исключения
