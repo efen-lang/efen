@@ -908,28 +908,33 @@ ELF; на macOS и Windows библиотека берёт `malloc` своей �
 
 Нет в спецификации, предложено в этом черновике:
 
-- опции модуля `foreign: c` и `header: "x.h"` ([опции модуля](packages.md#опции-модуля)) и `.efen`-модуль, созданный по заголовку;
+Утверждены постоянным словом Edmond 2026-12-19 и из списка убраны (amber DECISIONS 2026-12-19-01): опции модуля
+`foreign: c` и `header: "x.h"`, `@c("прототип")`, `@symbol("имя")`, `@abi(c)` на `variant` как `union` C, `@fill` с
+типом C после него, `@abi(c) class` с `@constructor` и `@destructor(explicit)` и блок `layout { }` в его теле (поля,
+которые пишет его `model`), обратный вызов C как адрес функции `@abi(c)` и замыкание через `void*`, параметр `Array`
+`indirection: direct | indirect`.
+
+- `.efen`-модуль, созданный по заголовку;
 - `@platform` на объявлении, а не только на `implementation`;
-- `@c("прототип")`, `@symbol("имя")`, опция модуля `targets` и отпечаток цели;
+- опция модуля `targets` и отпечаток цели;
 - `&out T?` для `T**`, записанная на каждом возврате; аргумент `&out x` у параметра `&out`;
-- `@abi(c) class` и `@c("имя")` у класса, `representation Raw<I>`, `representation Packed<I>`, объявление
+- `@c("имя")` у класса, `representation Raw<I>`, `representation Packed<I>`, объявление
   `type Optional<T> { representation Raw<I>; null: c }`;
 - `self` в списке параметров и с регистром (`@in(rdi) self`), `self: &out Self?`, `self: &out Self`, строки `ensures written(self) == (посылка)`,
   `ensures written(p) == (посылка)`, `ensures taken(self) == (посылка)`, метка `self:` у вызова конструктора;
 - массивы `mut [T?]` и `&out [T]` со строкой `ensures written(…)` у конструктора, `tail: &out read<sql.*> CString? = null`,
   `= null` у параметра `mut Pointer?` и `&out Pointer?` функции без тела;
-- блок объявлений в теле класса, блок `layout` в теле класса, интерфейса и контракта, блок `model`, `forall x in
+- блок объявлений в теле класса, блок `layout` в теле интерфейса и контракта, блок `model`, `forall x in
   collection:`, `shared layout`;
-- `Self(raw:)`, `@destructor(explicit)`, контракты `ImplicitlyDestroyable` и
+- `Self(raw:)`, контракты `ImplicitlyDestroyable` и
   `ThreadBound`;
-- `@fill` и тип C после него;
 - `CString`, `CChar`, `CLong`, `CULong`;
-- `@abi(c)` на `variant` и `struct` как раскладка C; `{ data is .ptr(read T) }` — условие на случай поля;
+- `@abi(c)` на `struct` как раскладка C; `{ data is .ptr(read T) }` — условие на случай поля;
   `{ kind == 1 ==> as is .number }` на внешней структуре; `requires event.data is .u64` у параметра и `ensures forall i in 0 ..< result: events[i].data is .u64` у
   элементов, которые функция записала ([условия функций](conditions.md));
 - в примере `epoll`: `Pollable`, `Descriptor` как тип только для чтения, `Epoll<T>`, `Key`, `event.item`,
   `event.remove()`, `epoll.item(key)`;
-- параметр `Array` `indirection: direct | indirect` (имена утвердил координатор) и умолчания форм `Array`;
+- умолчания форм `Array`;
 - `read [T]` и `edit [T]` с `requires x.count == n` у параметра функции `@abi(c)`;
 - `@abi(c)` без тела вне модуля платформы, результат функции C как второй вход адресов из C, библиотека в
   настройках сборки, а не в `@library`;
