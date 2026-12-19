@@ -897,9 +897,8 @@ ELF; на macOS и Windows библиотека берёт `malloc` своей �
   элементов, которые функция записала ([условия функций](conditions.md));
 - в примере `epoll`: `Pollable`, `Descriptor` как тип только для чтения, `Epoll<T>`, `Key`, `event.item`,
   `event.remove()`, `epoll.item(key)`;
-- `@bits(n, at: k)` у поля; тип `Float80` и `CLongDouble` как отдельный тип;
+- `@bits(n, at: k)` у поля;
 - параметр `Array` `indirection: direct | indirect` (имена утвердил координатор) и умолчания форм `Array`;
-- типы `Int128`, `UInt128`, `Float128`, `Complex<T>` (имена предложены, их утверждает координатор);
 - `read [T]` и `edit [T]` с `requires x.count == n` у параметра функции `@abi(c)`;
 - `@abi(c)` без тела вне модуля платформы, результат функции C как второй вход адресов из C, библиотека в
   настройках сборки, а не в `@library`;
