@@ -105,7 +105,9 @@ var particles: Array<Particle, soa> = []    // в C не передаётся
 
 ### Структура `packed`
 
-`__attribute__((packed))` и `#pragma pack(n)` переносятся как `@abi(c)`-структура с `@packed` или `@packed(n)`: поля идут без выравнивания или с выравниванием не больше `n`.
+`@packed` и `@packed(n)` ставятся на любую структуру: поля идут без выравнивания или с выравниванием не больше `n`.
+`__attribute__((packed))` и `#pragma pack(n)` переносятся как `@abi(c)`-структура с той же пометкой. Решение Edmond
+2026-12-19 (amber DECISIONS 2026-12-19-01, пункт 2).
 
 ```efen
 @abi(c) @packed
@@ -895,7 +897,7 @@ ELF; на macOS и Windows библиотека берёт `malloc` своей �
   элементов, которые функция записала ([условия функций](conditions.md));
 - в примере `epoll`: `Pollable`, `Descriptor` как тип только для чтения, `Epoll<T>`, `Key`, `event.item`,
   `event.remove()`, `epoll.item(key)`;
-- `@packed`, `@packed(n)`, `@bits(n, at: k)` у поля; тип `Float80` и `CLongDouble` как отдельный тип;
+- `@bits(n, at: k)` у поля; тип `Float80` и `CLongDouble` как отдельный тип;
 - параметр `Array` `indirection: direct | indirect` (имена утвердил координатор) и умолчания форм `Array`;
 - типы `Int128`, `UInt128`, `Float128`, `Complex<T>` (имена предложены, их утверждает координатор);
 - `read [T]` и `edit [T]` с `requires x.count == n` у параметра функции `@abi(c)`;
