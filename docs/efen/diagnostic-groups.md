@@ -197,7 +197,7 @@ error[access.write-without-mark]: `append` writes `self`, but the method has no 
 ### Группа `Trust`
 
 Заметка `efen.trust` — пакет рискованный: в нём есть строки `assume`, которые сборка принимает на веру, а не доказывает
-([кому доступно доверие](memory/system.md#кому-доступно-доверие)). Функции без тела на Efen (`@abi(c)`, `@intrinsic`)
+([кому доступно доверие](memory/system.md#кому-доступно-доверие)). Функции без тела на Efen (`@abi(c)`, `@llvm`)
 держатся на своих моделях и заметки не дают: `efen proofs` перечисляет их видом `model`. Одна заметка на пакет, у его
 первой строки `assume`.
 `-Wno-warn Trust` её убирает, `-Werror Trust` делает ошибкой.

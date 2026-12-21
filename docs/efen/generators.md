@@ -436,6 +436,41 @@ generator linked(items: edit [Item], names: read [String]) yield &edit<items[_]>
   называет источник: для потребителя это ссылка из результата вызова
   ([где хранится ссылка](types/ownership.md#ссылки-только-внутри-функции)).
 
+### Ссылка в собственную память генератора
+
+Генератор отдаёт и ссылку на своё поле, `yield &read<self.buffer> String`. Такая ссылка живёт, пока живёт генератор:
+шаг (`next`, `start`, шаг `for`) её не кончает, потому что поле не перемещается. Использование после следующего шага
+безопасно для памяти, каков бы ни был его смысл: поле к тому времени может держать уже другое значение. Шаг кончает
+только ссылку в динамическую часть, которая может исчезнуть: элемент `items[_]`, байты строки, которые рост может
+переместить. FLOW различает эти два случая. Решение Edmond 2026-12-19 (amber DECISIONS 2026-12-19-01, пункт 9).
+
+## `yield from`
+
+`yield from g` отдаёт по очереди каждое значение генератора `g`, передаёт `g` значение возобновления, а значение
+самого выражения — итоговый результат `g`. Так это устроено в Python (`yield from`) и JavaScript (`yield*`).
+
+```efen
+generator counted(items: read [Int]) -> Int
+    yield Int
+{
+    for x in items {
+        yield x
+    }
+
+    return items.count
+}
+
+generator both(a: read [Int], b: read [Int]) -> Int
+    yield Int
+{
+    let first = yield from counted(items: a)    // итоговый результат counted(items: a)
+    let second = yield from counted(items: b)
+    return first + second
+}
+```
+
+Решение Edmond 2026-12-19 (amber DECISIONS 2026-12-19-01, пункт 10).
+
 ## Генератор-метод
 
 Генератор объявляется и в теле класса или стратегии. Право на `self` стоит перед словом `generator`, как перед `fn`
@@ -781,8 +816,7 @@ fn outlived -> generator yield String {
 
 ## Чего пока нет
 
-`yield from`, `flow generator` ([flow.md](flow.md)), отдача ссылки на
-собственную память генератора (буфер, который переписывается на каждом шаге).
+`flow generator` ([flow.md](flow.md)).
 
 ## Сравнение с функцией
 
