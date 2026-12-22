@@ -434,17 +434,22 @@ const CONFIG_MAP = ["host": "localhost", "port": 8080]
 
 ## Публичные и приватные константы
 
-Константы могут иметь модификаторы доступа:
+Константа модуля получает `public`, `internal` (то же, что без тега) или `private`
+([видимость](../visibility.md)). `protected` пишут только у константы класса, у константы модуля он вызывает ошибку:
 
 ```efen
-// Публичная константа - доступна из других модулей
+// Публичная константа - доступна другим пакетам, если модуль объявлен `public module`
 public const API_VERSION = "v2"
 
 // Приватная константа - только внутри модуля
 private const INTERNAL_BUFFER_SIZE = 4096
 
-// Защищённая константа - доступна в подклассах
-protected const DEFAULT_TIMEOUT = 30000
+open class HttpClient {
+    conforms OpenClass
+
+    // Защищённая константа - доступна классу и его наследникам
+    protected const DEFAULT_TIMEOUT = 30000
+}
 ```
 
 ## Именование констант
