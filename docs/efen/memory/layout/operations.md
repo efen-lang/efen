@@ -345,8 +345,10 @@ strategy<T> for Vector<T> {
 **Пример.**
 
 ```efen
-fn pushFirst(list: edit List, node: anchor Items.Item) requires node.next == null {
-    let length = list.length + 1             // до изменения: переполнение оставляет список целым
+fn pushFirst(list: edit List, node: anchor Items.Item)
+    requires node.next == null && list.length < Int.max
+{
+    let length = list.length + 1             // не переполняется по requires: на таком выходе node потерял бы владельца
     node.next = tie list.head                // факт «а»: node владеет собой; поле пусто по requires
     if let second = node.next { second.prev = node }
     list.head = tie node                     // факт «в»: head служит полем корня; узел принадлежит списку
