@@ -439,6 +439,9 @@ let filtered = [
 ## Деструктуризация словарей
 
 Деструктуризация позволяет извлекать значения из словарей в отдельные переменные одним выражением.
+Имена связывает `let`, как в любой [деструктуризации](../destructuring.md#общие-правила). Та же форма
+без `let` имён не объявляет: она записывает значения в места, которые уже есть, как `(a, b) = (b, a)`
+для [кортежа](tuples.md).
 
 <a id="базовый-destructuring"></a>
 
@@ -448,7 +451,7 @@ let filtered = [
 let user = ["name": "John", "age": 30, "city": "NYC"]
 
 // Извлечение значений
-["name": name, "age": age] = user
+let ["name": name, "age": age] = user
 echo "${name} is ${age} years old"
 ```
 
@@ -460,7 +463,7 @@ echo "${name} is ${age} years old"
 let user = ["name": "John"]
 
 // Если ключ отсутствует, используется значение по умолчанию
-["name": name, "age": age = 0, "city": city = "Unknown"] = user
+let ["name": name, "age": age = 0, "city": city = "Unknown"] = user
 // name = "John", age = 0, city = "Unknown"
 ```
 
@@ -474,7 +477,7 @@ let user = ["name": "John"]
 let user = ["id": 1, "name": "John", "age": 30, "city": "NYC"]
 
 // Извлечь id, остальное в rest
-["id": id, ...rest] = user
+let ["id": id, ...rest] = user
 // id = 1, rest = ["name": "John", "age": 30, "city": "NYC"]
 ```
 
@@ -493,7 +496,7 @@ let data = [
 ]
 
 // Извлечение вложенных значений
-["user": ["profile": ["email": email]]] = data
+let ["user": ["profile": ["email": email]]] = data
 echo "Email: ${email}"
 ```
 
@@ -502,7 +505,7 @@ echo "Email: ${email}"
 ```efen
 // Деструктуризация параметра в теле функции
 fn greet(person: [String: String]) {
-    ["name": name, "age": age] = person
+    let ["name": name, "age": age] = person
     echo "Hello ${name}, you are ${age} years old"
 }
 
