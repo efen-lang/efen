@@ -39,6 +39,9 @@ class Connection {
 Текущее состояние объекта — по одному значению каждой оси. Начальная
 конфигурация — сочетание начальных состояний всех осей, отмеченных `initial`.
 
+В памяти состояния нет: его знает компилятор, и программа за него не платит. Тип, которому состояние нужно во время
+выполнения, хранит его [в поле, которое называет сам](#хранение-состояния).
+
 Поле может назвать конфигурацию, в которой оно существует и доступно:
 
 ```efen
@@ -75,6 +78,47 @@ let tls: TlsContext {
 Это условие присутствия и доступа к полю, а не обычный инвариант: оно задаёт
 его инициализацию, время жизни и недопустимость обращения вне указанной
 конфигурации.
+
+Метод, который компилятор строит по полям (`equals`, `copy`, `clone`, `destroy`), состояния не знает. Тип, у которого
+такой метод должен читать или уничтожать поле с условием `state`, этого метода не получает, если ось условия не
+[хранится в поле](#хранение-состояния). Значение такого типа кончается неявно там, где его состояние доказано на каждом
+пути; иначе это ошибка.
+
+## Хранение состояния
+
+Строка `state имя: Ось` объявляет поле, в котором хранится состояние оси:
+
+```efen
+class File {
+    state Lifecycle {
+        initial Closed
+        Open
+    }
+
+    state stage: Lifecycle        // состояние хранится в этом поле
+
+    mut fn open state Lifecycle.Closed >> Lifecycle.Open { … }
+    mut fn close state Lifecycle.Open >> Lifecycle.Closed { … }
+}
+
+if hurry { file.close() }
+if file is Lifecycle.Open { file.close() }   // читает `stage`; без поля — ошибка
+```
+
+- **Ось** объявляет сам этот класс или структура, и поле у неё одно. Осей с полем может быть несколько; ось без поля не
+  хранится.
+- **Пишет поле только компилятор.** Новое значение получает начальное состояние. Метод, сигнатура которого меняет
+  состояние `self`, записывает его, когда начинается нормальный возврат, до строк `defer`. Если `defer` или проверка
+  условия после этого бросает исключение, поле получает прежнее значение. Метод `own`, который уже отдал `self`, поле не
+  пишет.
+- **Код поле читает**, как любое другое: `file.stage == Lifecycle.Open`, `match file.stage { … }`; такая проверка уточняет
+  и состояние `file`. Присвоить полю, назвать его в форме с полями или передать для записи (`mut`, `edit`, `out`) — ошибка.
+- **`is` и `match`** по состоянию, которого компилятор не знает, читают это поле. Известное состояние не читается.
+- **`==` структуры** сравнивает это поле вместе с остальными. Без него состояние в сравнении не участвует: равные
+  значения могут быть в разных состояниях, и `a == b` о состояниях ничего не доказывает.
+- **Размер** — как у `enum` с такими же случаями: один байт, если состояний не больше 256.
+- **Где поля быть не может:** в типе [`shared`](../shared.md) (запись была бы гонкой), в типе с `@abi`, в типе с блоком
+  `layout`, в интерфейсе, контракте и модуле.
 
 ## Инварианты конфигурации
 
@@ -132,7 +176,7 @@ fn read -> String state Lifecycle.Open
 отдельным правилом, даже если не меняется:
 
 ```efen
-fn enableTls state Lifecycle.Connected, Security.Plain >> Security.Encrypted
+mut fn enableTls state Lifecycle.Connected, Security.Plain >> Security.Encrypted
 ```
 
 ## Вывод состояний
@@ -175,8 +219,8 @@ openLog().read(64)            // допустимо
 Оператор `>>` обозначает переход одной оси из исходного состояния в новое:
 
 ```efen
-fn open state Lifecycle.Closed >> Lifecycle.Open
-fn close state Lifecycle.Open >> Lifecycle.Closed
+mut fn open state Lifecycle.Closed >> Lifecycle.Open
+mut fn close state Lifecycle.Open >> Lifecycle.Closed
 ```
 
 `->` имеет обычный смысл Efen: он вводит возвращаемый результат. Если результата
@@ -184,8 +228,8 @@ fn close state Lifecycle.Open >> Lifecycle.Closed
 объекта вызова:
 
 ```efen
-fn open state Lifecycle.Closed >> Lifecycle.Open
-fn connect -> Connection state Lifecycle.Disconnected >> Lifecycle.Connected
+mut fn open state Lifecycle.Closed >> Lifecycle.Open
+mut fn connect -> Connection state Lifecycle.Disconnected >> Lifecycle.Connected
 ```
 
 Сигнатура сохраняет обычный порядок Efen: после результата идёт `state`, а
@@ -195,7 +239,7 @@ fn connect -> Connection state Lifecycle.Disconnected >> Lifecycle.Connected
 ```efen
 fn send(data: [Byte]) -> Int state Lifecycle.Connected, Security.Encrypted
 
-fn close state Lifecycle.Connected >> Lifecycle.Closed, Security.Encrypted >> Security.Plain
+mut fn close state Lifecycle.Connected >> Lifecycle.Closed, Security.Encrypted >> Security.Plain
 ```
 
 Одно `Axis.State` без `>>` эквивалентно сохранению состояния этой оси.
@@ -219,7 +263,7 @@ class File {
         state Lifecycle.Open
     }
 
-    fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError {
+    mut fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError {
         self.descriptor = os.open(self.path)
     }
 
@@ -227,7 +271,7 @@ class File {
         return os.read(self.descriptor, count)
     }
 
-    fn close state Lifecycle.Open >> Lifecycle.Closed {
+    mut fn close state Lifecycle.Open >> Lifecycle.Closed {
         os.close(self.descriptor)
     }
 }
@@ -246,7 +290,7 @@ file.close()                      // теперь Lifecycle.Closed
 исходное состояние с выполненными условиями:
 
 ```efen
-fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError
+mut fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError
 ```
 
 - успешный возврат: `Lifecycle.Closed` становится `Lifecycle.Open`;
@@ -283,11 +327,14 @@ catch e: ParseError {
     f.open()                      // допустимо: f в Lifecycle.Closed
 }
 catch e: IOError {
-    if f is Lifecycle.Open {      // уточнение обязательно
+    if f is Lifecycle.Open {      // уточнение обязательно; оно читает поле состояния `File`
         f.close()
     }
 }
 ```
+
+Без [поля состояния](#хранение-состояния) такое уточнение — ошибка: ответа нет ни у компилятора, ни в памяти. Тогда
+состояние различают типы исключений, как `ParseError` выше, или строка `ensures throws`.
 
 Описание хранит одно общее состояние выхода по исключению и отдельные записи
 только для типов, у которых оно отличается.
@@ -314,11 +361,11 @@ catch e: IOError {
 для каждого вида выхода: нормального, по исключению, `break`, `continue`. После
 `defer` каждый выход сохраняет своё состояние. Если строке `defer` нужно
 состояние, которого на одном из выходов нет, это ошибка, и диагностика
-называет этот выход; уточнить состояние можно через `is`. Выход по `AssertionError` проверяется так же, но
+называет этот выход; `is` в `defer` решается для каждого выхода отдельно. Выход по `AssertionError` проверяется так же, но
 вместо ошибки точка броска получает остановку ([тесты](../tests/tests.md#assert)).
 
 ```efen
-fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError {
+mut fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError {
     defer { log("open finished") }
     descriptor = os.open(path)    // нормальный выход: Open; исключение: Closed
 }
@@ -329,7 +376,7 @@ fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError {
 Анализ состояний отделён от контекстных эффектов `in` и исключений `throws`:
 
 ```efen
-fn open state Lifecycle.Closed >> Lifecycle.Open in FileSystem, Logger throws IOError
+mut fn open state Lifecycle.Closed >> Lifecycle.Open in FileSystem, Logger throws IOError
 ```
 
 Порядок частей сигнатуры:
@@ -362,7 +409,8 @@ if shouldClose {
 До уточнения состояния доступны только операции, допустимые одновременно для
 `Lifecycle.Open` и `Lifecycle.Closed`.
 
-Состояние уточняется через `is` или `match`:
+Состояние уточняется через `is` или `match`. Ответ даёт компилятор там, где состояние доказано, и
+[поле состояния](#хранение-состояния) там, где оно неизвестно; если поля нет, проверка неизвестного состояния — ошибка:
 
 ```efen
 if file is Lifecycle.Open {
@@ -417,9 +465,9 @@ interface Connection {
         Connected
     }
 
-    fn connect state Lifecycle.Disconnected >> Lifecycle.Connected
+    mut fn connect state Lifecycle.Disconnected >> Lifecycle.Connected
     fn send(data: [Byte]) -> Int state Lifecycle.Connected
-    fn disconnect state Lifecycle.Connected >> Lifecycle.Disconnected
+    mut fn disconnect state Lifecycle.Connected >> Lifecycle.Disconnected
 }
 ```
 
@@ -518,13 +566,15 @@ error[typestate.invalid-call]: `read` requires state `Lifecycle.Open`
   `variant`;
 - `typestate.exit` — функция выходит не в объявленной конфигурации: не та цель перехода, поле цели без значения,
   нарушена строка `invariants` про оси или выход по исключению изменил состояние;
-- `typestate.match` — разбор состояний покрывает не все состояния.
+- `typestate.match` — разбор состояний покрывает не все состояния, или `is` и `match` спрашивают состояние, которое
+  не доказано и не хранится в поле.
 
 ## Изменения грамматики
 
 Для реализации потребуется:
 
-1. добавить блоки осей `state Axis` с начальным состоянием `initial` в классы, структуры и контракты;
+1. добавить блоки осей `state Axis` с начальным состоянием `initial` в классы, структуры и контракты и строку
+   `state имя: Ось` поля состояния в классы и структуры;
 2. проверку полной конфигурации по строкам `invariants`, которые читают состояния осей;
 3. добавить один или несколько правил осей, разделённых запятой, после
    результата метода;

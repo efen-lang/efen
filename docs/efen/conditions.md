@@ -755,8 +755,9 @@ fn lend(pool: mut Pool) {
 ```
 
 **Состояние типа.** `requires x is State` по оси [typestate](types/typestate.md) — требование состояния, его
-проверяет typestate, и нарушение — всегда ошибка, не заметка. Так же доказывается строка `invariants` про состояние
-(`mutex is Mutex.Held`):
+проверяет typestate, и нарушение — всегда ошибка, не заметка; исключение — порядок вызовов
+[генератора](generators.md). Так же доказывается любая строка условий, которая называет состояние, одно или вместе с
+полями (`mutex is Mutex.Held`):
 
 ```efen
 fn release(pool: mut Pool, connection: own Connection)

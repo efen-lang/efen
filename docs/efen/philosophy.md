@@ -125,7 +125,7 @@ let destination: Direction = .east                   // .east — это Directi
 `Lifecycle.Closed`:
 
 ```efen
-fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError {
+mut fn open state Lifecycle.Closed >> Lifecycle.Open throws IOError {
     defer { log("open finished") }
     descriptor = os.open(path)
 }

@@ -65,7 +65,7 @@ class File {
     }
 
     fn read(into: mut Bytes) -> Int state Lifecycle.Open
-    fn close state Lifecycle.Open >> Lifecycle.Closed
+    mut fn close state Lifecycle.Open >> Lifecycle.Closed
 }
 
 fn load(file: own File, buffer: mut Bytes) {
