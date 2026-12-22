@@ -432,20 +432,26 @@ print(rect.perimeter)  // Выведет: 30.0
 
 ### Свойства с наблюдателями
 
-Свойства могут иметь наблюдатели изменений:
+Свойства могут иметь наблюдатели изменений. Наблюдатель получает значение только через параметр, который
+объявил сам: `willSet(new: read T)` видит новое значение до записи, `didSet(old: own T)` получает прежнее значение
+после записи. Язык не вводит имён вроде `newValue` или `oldValue`. Наблюдатель без параметра значения не получает:
+прежнее значение у `didSet` без параметра уничтожается непрочитанным. Наблюдатели входят в тело сеттера и не
+срабатывают, пока конструктор записывает собственные свойства типа.
 
 ```efen
 class Temperature {
     var celsius: Float {
-        didSet {
-            print("Temperature changed from ${oldValue} to ${celsius}")
+        willSet(new: read Float) {
+            print("Temperature will change to ${new}")
         }
-        willSet {
-            print("Temperature will change to ${newValue}")
+        didSet(old: own Float) {
+            print("Temperature changed from ${old} to ${celsius}")
         }
     }
 }
 ```
+
+Решение Edmond 2026-12-19 (amber DECISIONS 2026-12-19-01, пункт 1).
 
 ## Методы класса
 
