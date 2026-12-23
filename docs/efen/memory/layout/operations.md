@@ -529,7 +529,9 @@ fn reuse(block: own SlotBlock) {
 ```efen
 let spare = block as SlotBlock(slots: Slot(size: SIZES[index]))     // тот же участок памяти в другом виде
 
-fn grow<A: Allocator>(table: mut Table<A>) requires table.size == BUCKETS {
+fn grow<A: Allocator>(table: mut Table<A>)
+    requires table.size == BUCKETS
+{
     let next = 2 * BUCKETS
     let memory = A.allocate(size: next * sizeOf(Bucket), aligned: alignOf(Bucket))
     let fresh: Area<Bucket> = memory as Area<Bucket> { value.count == next }
@@ -634,7 +636,7 @@ fn grow<A: Allocator>(table: mut Table<A>) requires table.size == BUCKETS {
 6. При выполнении приведение ничего не делает: адрес тот же, байты не копируются.
 7. Приведения элемента пишет только код `layout` (раздел 6.5).
 8. Два параметра `claim` могут называть один элемент. Если функция на это не рассчитана, она пишет
-   `requires a !== b`.
+   `requires a != b`: `==` и `!=` у указателей на элементы сравнивают сами элементы, а не их содержимое.
 9. `as own` параметра `read<p>`, `mut` без `claim` или другого значения, которое ничем не владеет, вызывает ошибку.
 
 **Пример.**
@@ -659,7 +661,9 @@ layout {
     // ...
 }
 
-fn releaseRun(block: claim RunBlock, payload: own Pointer) requires block.used > 0 {
+fn releaseRun(block: claim RunBlock, payload: own Pointer)
+    requires block.used > 0
+{
     let piece = (take payload) as block.bytes.Item   // формула адреса: адрес в области, начало элемента, он выдан
     block.bytes.reclaim(piece)
     block.used = block.used - 1

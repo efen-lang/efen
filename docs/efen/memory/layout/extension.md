@@ -309,7 +309,9 @@ strategy<T> for DoublyList<T> {
     protected mut fn cut(node: read<self> Lists<T>.Nodes.Item) -> anchor Lists<T>.Nodes.Item {
         // тело не важно для примера: вырезает узел из цепочки и отдаёт его якорь
     }
-    protected edit fn linkFirst(node: anchor Lists<T>.Nodes.Item) requires node.next == null {
+    protected edit fn linkFirst(node: anchor Lists<T>.Nodes.Item)
+        requires node.next == null
+    {
         // тело не важно для примера: записывает узел в head
     }
 }
