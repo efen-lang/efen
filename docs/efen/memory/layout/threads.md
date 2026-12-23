@@ -156,7 +156,9 @@ shared struct Jobs {
 }
 projection JobsEditor for Jobs { var queue; invariants { mutex is Mutex.Held } }
 
-fn peek(jobs: mut Jobs) -> Int requires jobs.mutex is Mutex.Free {
+fn peek(jobs: mut Jobs) -> Int
+    requires jobs.mutex is Mutex.Free
+{
     var node: Items.Item? = null
     with jobs.mutex {
         let editor = jobs as JobsEditor

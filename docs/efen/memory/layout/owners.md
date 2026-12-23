@@ -288,7 +288,9 @@ public fn release(pool: mut Pool, data: own Block.data.Item) {
     linkFree(pool, tie cut)                  // used == 0: участок привязан к Pool.free
 }
 
-public fn destroy(pool: own Pool) requires pool.busy == null {       // выданных слотов нет: все участки в Pool.free
+public fn destroy(pool: own Pool)
+    requires pool.busy == null               // выданных слотов нет: все участки в Pool.free
+{
     while let block = tie pool.free {
         pool.free = tie block.next
         if let next = pool.free { next.prev = null }                 // указатель на block переписан до as own

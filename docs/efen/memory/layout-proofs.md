@@ -901,7 +901,9 @@ strategy<A> for Table<A> {
     }
 }
 
-fn grow<A: Allocator>(table: mut Table<A>) requires table.size == BUCKETS {
+fn grow<A: Allocator>(table: mut Table<A>)
+    requires table.size == BUCKETS
+{
     let next = 2 * BUCKETS
     let memory = A.allocate(size: next * sizeOf(Bucket<A>), aligned: alignOf(Bucket<A>))
     let fresh: Area<Bucket<A>> = memory as Area<Bucket<A>> { value.count == next }
