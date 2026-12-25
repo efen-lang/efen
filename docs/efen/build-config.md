@@ -448,6 +448,8 @@ config server {
    `DivisionByZeroError`, `missing` — `MissingOptionalError`, `overlap` — `OverlapError`), у написанного `halt()` —
    `halt`. `keep`, проверочная сборка и `@noRuntimeChecks` читают это определение: `keep { bounds }` оставляет и
    доказанного стража с `BoundsError`.
+   Ветка, которая бросает не сбой (`throw NotFound()`), — логика программы: там, где FLOW её решил, она так же
+   убирается, но проверкой не считается; её вид — `branch`, и `keep { branch }` оставляет решённые ветки логики.
 
 ## Доверие и сертификаты
 
