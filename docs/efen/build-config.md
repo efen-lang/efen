@@ -445,8 +445,8 @@ config server {
    `guard index < count else { throw BoundsError() }` — такая же проверка, как сложение; пометки и контракта для
    этого не нужно. Вид проверки языка — прежний, как в списке `keep`; вид написанной проверки — класс её сбоя: у
    сбоев `lang::` это прежние имена (`bounds` — `BoundsError`, `overflow` — `OverflowError`, `zero` —
-   `DivisionByZeroError`, `missing` — `MissingOptionalError`, `overlap` — `OverlapError`), у написанного `halt()` —
-   `halt`. `keep`, проверочная сборка и `@noRuntimeChecks` читают это определение: `keep { bounds }` оставляет и
+   `DivisionByZeroError`, `missing` — `MissingOptionalError`, `overlap` — `OverlapError`), у другого сбоя — имя его класса, которое покрывает
+   подклассы, как `catch` (`keep { CastError }`), у написанного `halt()` — `halt`. `keep`, проверочная сборка и `@noRuntimeChecks` читают это определение: `keep { bounds }` оставляет и
    доказанного стража с `BoundsError`.
    Ветка, которая бросает не сбой (`throw NotFound()`), — логика программы: там, где FLOW её решил, она так же
    убирается, но проверкой не считается; её вид — `branch`, и `keep { branch }` оставляет решённые ветки логики.
