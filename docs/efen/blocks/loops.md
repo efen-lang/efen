@@ -95,7 +95,7 @@ for _ in 1..5 {
 ```efen
 let fruits = ["Яблоко", "Банан", "Апельсин"]
 
-for (index, fruit) in fruits.enumerated() {
+for (index, fruit) in fruits.enumerate() {
     print("${index}: ${fruit}")
 }
 // 0: Яблоко
@@ -412,16 +412,14 @@ numbers.forEach => {
 
 ## Ленивые коллекции
 
-Для эффективной работы с большими коллекциями используйте ленивые вычисления:
+Цепочка `map`, `filter` и `take` вычисляется по мере обхода и промежуточных массивов не создаёт
+([ленивые вычисления](../types/collections.md#ленивые-вычисления)):
 
 ```efen
 let numbers = 1..1000000
 
-// Без ленивых вычислений создаются промежуточные массивы
-let result1 = numbers.map => { item * 2 }.filter => { item % 3 == 0 }.prefix(5)
-
-// С ленивыми вычислениями вычисляются только нужные элементы
-let result2 = numbers.lazy.map => { item * 2 }.filter => { item % 3 == 0 }.prefix(5)
+// Вычисляются только нужные элементы: обход кончается на пятом результате
+let result = numbers.map => { item * 2 }.filter => { item % 3 == 0 }.take(5).collect()
 ```
 
 ## Порядок вещественной свёртки: `@accumulators(N)`
