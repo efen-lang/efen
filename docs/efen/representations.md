@@ -25,8 +25,8 @@
 ```efen
 struct Particle {
     representation soa
-    inline var position: Vec3
-    inline var velocity: Vec3
+    inline position: Vec3
+    inline velocity: Vec3
     var mass: Float
 }
 ```
