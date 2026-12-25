@@ -72,7 +72,7 @@ var full = "${name}!"        // ошибка сборки: новая строк
 ```efen
 read fn hasValue -> Bool nothrows
 Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptionalError
-    ensures throws MissingOptionalError <==> !hasValue()
+    ensures throws MissingOptionalError <==> !self.hasValue()
 ```
 
 `x != null` вызывает `hasValue`, `x!` — `unwrap`, `if let` — `hasValue`, затем `unwrap`
@@ -129,7 +129,7 @@ contract Indexable<Access Item, Index = Int> {
     var count: Int { get }
     read fn contains(index: Index) -> Bool nothrows
     Access<self[index]> fn at(index: Index) -> &Access<self[index]> Item throws only BoundsError
-        ensures throws BoundsError <==> !contains(index)
+        ensures throws BoundsError <==> !self.contains(index)
 
     invariants {
         Access == read || Access == edit || Access == mut
@@ -139,7 +139,7 @@ contract Indexable<Access Item, Index = Int> {
 contract Sliceable<Access Item> : Indexable<Access Item> {
     Access<self[start ..< end]> fn slice(start: Int, end: Int) -> &Access<self[start ..< end]> Slice<Item>
         throws only BoundsError
-        ensures throws BoundsError <==> !(0 <= start <= end <= count)
+        ensures throws BoundsError <==> !(0 <= start <= end <= self.count)
 
     invariants {
         Access == read || Access == edit
@@ -150,7 +150,7 @@ contract Swappable<Index = Int> {
     set Elements
     read fn contains(index: Index) -> Bool nothrows
     edit<self[i], self[j]> fn swapAt(i: Index, j: Index) throws only BoundsError
-        ensures throws BoundsError <==> !(contains(i) && contains(j))
+        ensures throws BoundsError <==> !(self.contains(i) && self.contains(j))
 }
 
 contract Appendable<Item> {
@@ -182,26 +182,26 @@ contract Reservable {
 
 contract RoomAppendable<Item> : Appendable<Item>, Reservable {
     edit<self.count, self[count]> fn append(value: own Item) nothrows
-        requires count < capacity
-        ensures count == previous(count) + 1
+        requires self.count < self.capacity
+        ensures self.count == previous(self.count) + 1
 }
 
 contract Growable<Item> : RoomAppendable<Item> {
     mut fn grow nothrows
-        ensures capacity > count && count == previous(count)
+        ensures self.capacity > self.count && self.count == previous(self.count)
         ensures (throws AllocationError || throws OverflowError)
             ==> self.count == previous(self.count) && self.capacity == previous(self.capacity)
 }
 
 contract RoomKeyInsertable<Key, Value> : KeyInsertable<Key, Value>, Reservable {
     edit<self.count, self[_]> fn insert(key: own Key, value: own Value) -> own Value? nothrows
-        requires count < capacity
+        requires self.count < self.capacity
         ensures self.count <= previous(self.count) + 1 && self.capacity == previous(self.capacity)
 }
 
 contract KeyGrowable<Key, Value> : RoomKeyInsertable<Key, Value> {
     mut fn grow nothrows
-        ensures capacity > count && count == previous(count)
+        ensures self.capacity > self.count && self.count == previous(self.count)
         ensures (throws AllocationError || throws OverflowError)
             ==> self.count == previous(self.count) && self.capacity == previous(self.capacity)
 }
