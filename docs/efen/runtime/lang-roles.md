@@ -176,6 +176,8 @@ contract Reservable {
     mut fn reserve(room: Int) nothrows
         requires room >= 0
         ensures self.capacity - self.count >= room && self.count == previous(self.count)
+        ensures (throws AllocationError || throws OverflowError)
+            ==> self.count == previous(self.count) && self.capacity == previous(self.capacity)
 }
 
 contract RoomAppendable<Item> : Appendable<Item>, Reservable {
@@ -187,6 +189,8 @@ contract RoomAppendable<Item> : Appendable<Item>, Reservable {
 contract Growable<Item> : RoomAppendable<Item> {
     mut fn grow nothrows
         ensures capacity > count && count == previous(count)
+        ensures (throws AllocationError || throws OverflowError)
+            ==> self.count == previous(self.count) && self.capacity == previous(self.capacity)
 }
 
 contract RoomKeyInsertable<Key, Value> : KeyInsertable<Key, Value>, Reservable {
@@ -198,6 +202,8 @@ contract RoomKeyInsertable<Key, Value> : KeyInsertable<Key, Value>, Reservable {
 contract KeyGrowable<Key, Value> : RoomKeyInsertable<Key, Value> {
     mut fn grow nothrows
         ensures capacity > count && count == previous(count)
+        ensures (throws AllocationError || throws OverflowError)
+            ==> self.count == previous(self.count) && self.capacity == previous(self.capacity)
 }
 
 contract KeyIndexable<Key, Access Value> {
