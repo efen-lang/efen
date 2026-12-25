@@ -30,7 +30,7 @@
 - `memory::Allocator` — общий контракт над сырой памятью: `allocate`, `tryAllocate`, `reallocate`, `tryReallocate`,
   `deallocate(ptr:)` без размера. Его функции статические, и вызывает их низкоуровневый код.
 - `memory::ExtendableAllocator : Allocator` — рост блока на месте: `extend`, `tryExtend`.
-- `memory::AllocatorType<Type: Allocatable>` — стратегия одного типа со строкой `for Type`. Её вызывает компилятор
+- `memory::AllocatorType<Type: KnownSize>` — стратегия одного типа со строкой `for Type`. Её вызывает компилятор
   для объекта класса и для элемента множества `layout`: `allocate(size:)`, `tryAllocate(size:)`, `deallocate(ptr:)`,
   выравнивание `alignOf(Type)`, функций роста нет.
 - `Allocatable` — встроенный контракт: значения типа получают память от аллокатора
