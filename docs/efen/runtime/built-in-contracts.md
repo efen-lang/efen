@@ -490,7 +490,7 @@ contract FixedSize {
 }
 ```
 
-Контракт входит в условие `requires Type is FixedSize ==> size == sizeOf(Type)`
+Контракт входит в условие `requires Type conforms FixedSize ==> size == sizeOf(Type)`
 у `allocate` и `tryAllocate` стратегии одного типа: такому типу компилятор
 передаёт ровно `sizeOf(Type)`. Пул слотов одного размера
 объявляет параметр `<T: Allocatable & FixedSize>`. Тип динамического размера
