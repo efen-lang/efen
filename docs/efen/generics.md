@@ -415,7 +415,7 @@ class Adapter<Requirement: Contract, RuntimeAPI: Interface> {
 ```efen
 struct Array {
     generic Element: Type
-    generic indirection: Indirection = if Element.isClass { .indirect } else { .direct }
+    generic indirection: Indirection = if Element conforms ArcClass { .indirect } else { .direct }
 
     enum Indirection {
         direct
@@ -425,7 +425,9 @@ struct Array {
 ```
 
 `indirection` говорит, лежит ли в ячейке само значение (`direct`) или указатель на отдельно лежащее значение
-(`indirect`). Умолчание зависит от вида типа элемента: `direct` у структуры, `indirect` у класса. Умолчание
+(`indirect`). Умолчание зависит от вида типа элемента: `indirect` у класса со счётчиком ссылок (`ArcClass`),
+`direct` у остальных. Класс без счётчика укладывается, как структура, и лежит в ячейке; объект `ArcClass` со своим
+счётчиком в ячейку не встраивается, ячейка держит ссылку — одну долю счётчика (решение Edmond 2026-12-25). Умолчание
 вычисляется из `Element` при построении инстанциации, поэтому `[T]` при каждом `T` раскрывается в конкретные
 аргументы, а код `Array` под `#if` выбирает хранение под этот `T`. Умолчание может зависеть и от размера `T`,
 известного у инстанциации; обобщённый код его не видит, а разные цели сборки могут дать разную форму. Сейчас
@@ -445,7 +447,7 @@ struct Array {
 
 Умолчание может быть выражением времени компиляции над параметрами, объявленными раньше: условным выражением `if`
 и запросами к типу ([время компиляции](compile-time/index.md)), например
-`generic indirection: Indirection = if Element.isClass { .indirect } else { .direct }`. Его значение вычисляется у
+`generic indirection: Indirection = if Element conforms ArcClass { .indirect } else { .direct }`. Его значение вычисляется у
 каждой инстанциации, которая берёт умолчание, и входит в тип так же, как написанный аргумент.
 
 - Правило одно для структуры, варианта, `layout`, функции, метода и контракта.
