@@ -173,7 +173,7 @@ defer (take log).close()          // выполняется и на выходе
 class Session {
     conforms Constructible, Destructible
 
-    var log: [String]
+    var log: [+String]
     var peer: String
 
     @constructor

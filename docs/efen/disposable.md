@@ -77,7 +77,7 @@ class File {
 class Session {
     conforms Constructible, Destructible
 
-    var log: [String]
+    var log: [+String]
     var peer: String
 
     @constructor
