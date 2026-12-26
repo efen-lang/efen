@@ -1556,7 +1556,7 @@ repeatTimes(3, () -> Void {
 ```efen
 meta fn forEach<T>(collection: [T], body: inline (T, Int) -> Void) -> InlineClosure {
     return inline {
-        for (index, item) in collection.enumerated() {
+        for (index, item) in collection.enumerate() {
             body(item, index)
         }
     }

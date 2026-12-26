@@ -22,7 +22,7 @@ if name == "Привет" {   // `==` вызывает lang::Equatable; свое
 | Слой `lang` рантайма | Вход процесса и выход из него, реализации контрактов для примитивов, тип строкового литерала с `==`, ловушки, раскрутка, системные вызовы, интерполяция примитивов в буфер вызывающего | Только версия рантайма целиком |
 | Файлы `memory::` | Контракты памяти без кода: общий `Allocator`, рост на месте `ExtendableAllocator`, стратегия одного типа `AllocatorType<Type>`, `Allocatable`, `FixedSize`, арена и пул ([слой `memory`](memory.md)) | Никто: идут вместе с компилятором и не меняются |
 | Аллокатор `mm` | Выделение и освобождение памяти: реализация контрактов `memory`. Отдельная библиотека над `memory`, их может быть много | Конфигурация сборки называет один; рантайм несёт свой по умолчанию |
-| Остальной рантайм | Склейка и копия строк, массивы литералов, словарь `[K: V]`, поля исключений, хранение классов с одним владельцем | Части заменяются через конфигурацию сборки |
+| Остальной рантайм | Склейка и копия строк, массивы литералов, вектор `[+T]`, словарь `[K: V]`, поля исключений, хранение классов с одним владельцем | Части заменяются через конфигурацию сборки |
 | std | Классы со счётчиком (`retain`, `release`), алгоритмы, коллекции, файлы, сеть, `print` | Подключается по умолчанию, программа может отказаться; класс со счётчиком без std — ошибка сборки |
 
 Корни и исключения без полей объявлены в файлах `lang::`, а не в рантайме: заменять в них нечего, и компилятор знает
@@ -45,13 +45,13 @@ var full = "${name}!"        // ошибка сборки: новая строк
 
 Рантайм — обязательная часть программы, std — по желанию. Пространства имён: `lang::` — контракты языка,
 `memory::` — контракты памяти, `runtime::` и `std::` — библиотеки, `efen::` и `compiler::` — расширение компилятора.
-Слои идут снизу вверх: `lang`, `memory`, `mm`, остальной рантайм (строки, `[T]`, `[K: V]`), std (коллекции)
+Слои идут снизу вверх: `lang`, `memory`, `mm`, остальной рантайм (строки, `[T]`, `[+T]`, `[K: V]`), std (коллекции)
 ([слои рантайма](memory.md#слои-рантайма)).
 
 `Array<T>` (`[T]`) — тип рантайма. Он объявлен в файлах `lang::` структурой `layout` с полями, как `Vector`, а не
 классом в контракте: у класса в контракте полей нет ([классы в контракте](../contracts.md#классы-в-контракте)).
-Компилятор, тесты и рантайм читают одно объявление. Форму хранения выбирают параметры `Form` и `indirection`, `[T]`
-берёт их умолчания из `T` ([generics](../generics.md)). Хранилище прямой формы — поле `items: own Area<T>?`, длина `count` и инвариант
+Компилятор, тесты и рантайм читают одно объявление. Косвенность выбирает параметр `indirection`, `[T]` берёт его умолчание из `T`, укладку
+даёт тип элемента (`[T<soa>]`, [представления](../representations.md)). Хранилище прямой формы — поле `items: own Area<T>?`, длина `count` и инвариант
 `items == null || items!.initialized == count`. Доступ по индексу и срез объявление пишет с телами, как у
 `FixedArray` ([непрерывный массив](../memory/layout-examples/contiguous-array.md)); создание и освобождение массива
 даёт рантайм. `at` возвращает `&Access<self.items![index]> T`, `slice` —
@@ -64,14 +64,15 @@ var full = "${name}!"        // ошибка сборки: новая строк
 соответствует `KeyIndexable`, `KeyInsertable` и `KeyRemovable`. Ключ соответствует контракту `Hashable` из `lang::`
 ([словари](../types/dictionaries.md#тип-словаря)).
 
-`T?`, `[T]` и `[K: V]` — встроенная короткая запись компилятора для `Optional<T>`, `Array<T>` и `Dictionary<K, V>`.
+`T?`, `[T]`, `[+T]` и `[K: V]` — встроенная короткая запись компилятора для `Optional<T>`, `Array<T>`, `Vector<T>` и
+`Dictionary<K, V>`.
 Псевдонимом (`alias`) её не объявить: запись знает компилятор. Контракты операций этих типов объявлены в `lang::`,
 сами типы и их стратегии даёт рантайм. У `Optional<T>` это проверка и извлечение значения:
 
 ```efen
 read fn hasValue -> Bool nothrows
 Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptionalError
-    ensures throws MissingOptionalError <==> !hasValue()
+    ensures throws MissingOptionalError <==> !self.hasValue()
 ```
 
 `x != null` вызывает `hasValue`, `x!` — `unwrap`, `if let` — `hasValue`, затем `unwrap`
@@ -88,11 +89,11 @@ Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptiona
 | `<` `>` `<=` `>=` `<=>` | `lang::Comparable` | Аргументы только читаются; `nothrows` |
 | `+` `-` `*` `/`, унарный `-` | `lang::Arithmetic` | Аргументы только читаются; результат — новое значение во владении вызывающего. Реализуют только `lang::`, рантайм и std |
 | `%` | `lang::Number` | То же |
-| `v[i]` у коллекции из библиотеки | `lang::Indexable` | `v.at(index: i)`. Член выбирает позиция, не шире права на объект вызова: чтение — `read`; запись (`v[i] = x`, `v[i] += x`, `v[i]++`, `v[i].f = x`, `&v[i]`, аргумент `edit` или `mut`, объект вызова метода с правом `edit` или `mut`, `v[i][] = x`, `swap`) — `edit`, если он есть, иначе `mut`; `take v[i]` — ошибка: элемент удаляет только явный вызов `v.remove(at: i)`, который требует `mut`. В обобщённом коде — самый узкий член, который даёт ограничение. Член возвращает ссылку: контракт пишет `&Access<self[index]> Item`, реализация `Vector` — ровно свой слот, `&Access<self.items![index]> T` ([ссылка в результате](../types/ownership.md#место-в-результате-функции)). Оператор — поле или элемент, `&` у него не пишут (`&v[i]` — ссылка, `let s = v[i]` — значение); прямой вызов, результат которого сохраняют, пишется с `&`: `let r = &v.at(index: 2)`. Ссылка из члена `edit` разрешает `mut` над значением слота, если запись не уничтожает объявленный элемент множества `v` ([права](../memory/memory-rules.md#права)). Граница — в контракте: `at` бросает только `BoundsError`, и ровно когда `!contains(index)` (у индекса `Int` — вне `0 ..< count`); FLOW видит это по `ensures` вызова |
+| `v[i]` у коллекции из библиотеки | `lang::Indexable` | `v.at(index: i)`. Член выбирает позиция, не шире права на объект вызова: чтение — `read`; запись (`v[i] = x`, `v[i] += x`, `v[i]++`, `v[i].f = x`, `&v[i]`, аргумент `edit` или `mut`, объект вызова метода с правом `edit` или `mut`, `v[i][] = x`, `swap`) — `edit`, если он есть, иначе `mut`; `take v[i]` — ошибка: элемент удаляет только явный вызов `v.remove(at: i)`, который требует `mut`. В обобщённом коде — самый узкий член, который даёт ограничение. Член возвращает ссылку: контракт пишет `&Access<self[index]> Item`, реализация `Vector` — ровно свой слот, `&Access<self.items![index]> T` ([ссылка в результате](../types/ownership.md#место-в-результате-функции)). Оператор — поле или элемент, `&` у него не пишут (`&v[i]` — ссылка, `let s = v[i]` — значение); прямой вызов, результат которого сохраняют, пишется с `&`: `let r = &v.at(index: 2)`. Ссылка из члена `edit` разрешает `mut` над значением слота, если запись не уничтожает объявленный элемент множества `v` ([права](../memory/memory-rules.md#права)). Граница — в контракте: `at` бросает только `BoundsError`, и ровно когда `!hasIndex(index)` (у индекса `Int` — вне `0 ..< count`); FLOW видит это по `ensures` вызова |
 | `v[range]`, все восемь форм, у коллекции из библиотеки | `lang::Sliceable` | Компилятор приводит диапазон к `start ..< end` (`a + 1`, `b + 1` бросают `OverflowError`; открытая граница — `0` или `v.count` в момент вызова) и вызывает `v.slice(start:end:)`. Результат — ссылка на срез `Slice<T>` ровно на слоты `start ..< end`: контракт пишет `&Access<self[start ..< end]> Slice<Item>`, реализация `Vector` — `&Access<self.items![start ..< end]> Slice<T>`; срез хранит свою длину. `slice` бросает только `BoundsError`, и ровно когда нарушено `0 <= start <= end <= count` (`ensures` контракта) |
 | `v[] = x` | `lang::Appendable` | `v.append(value: x)` по правилам параметра `own`; `nothrows`. Член выбирает право на объект вызова: при праве `mut` это член `mut` (`Appendable.append`), при одном `edit` — член `edit`: у конкретного типа его реализацию (`LinkedList.append` объявлен `edit fn`), в обобщённом коде `RoomAppendable.append`, который требует `count < capacity` ([наследование контрактов](../contracts.md#наследование-контрактов)). Если тип `v` или его ограничение соответствует `lang::Growable`, право на `v` — `mut` и `requires count < capacity` члена `edit` доказан по `ensures` `grow` и прототипам внутри `x`, порядок меняется обязательно: `v.grow()` выполняется до вычисления `x`, и `x` добавляется членом `edit`; иначе действует обычный порядок ([условия и последствия](../functions.md#рост-до-значения)). В обходе той же коллекции, добавление которой может переместить элементы (`Vector`), `v[] = x`, после которого обход продолжается, требует заголовка `for x in joint mut v`, какой бы член ни выбрал объект вызова ([итератор как структура](../types/access-regions.md#итератор-как-структура)) |
 | `d[k]`, `d[k] = x` | `lang::KeyIndexable`, `lang::KeyInsertable` | `d[k]` — `d.at(key: k)`, результат `&Access<self[_]> V?`: ссылка на значение по ключу или «нет ссылки»; `d[k]` в позиции значения даёт `V?` — `null` или значение по правилу типа (`let age = ages["Alice"]` — `Int?`); остальные позиции записи — член `edit`, ключ должен быть. Присваивание `d[k] = x` — `d.insert(key: k, value: x)`; право вызова — из сигнатуры члена: `mut` у `KeyInsertable.insert`, `edit` у `RoomKeyInsertable.insert`. Когда у типа оба члена, присваивание берёт член с самым широким правом, которое даёт объект вызова. У `lang::KeyGrowable` под правом `mut` при выполненных условиях порядок меняется обязательно: `d.grow()` выполняется до вычисления `x`, и `x` вставляется членом `edit` ([условия и последствия](../functions.md#рост-до-значения)). В обходе того же словаря, `insert` которого может перестроить таблицу, `d[k] = x`, после которого обход продолжается, требует заголовка `for x in joint mut d`, какой бы член ни выбрал объект вызова ([итератор как структура](../types/access-regions.md#итератор-как-структура)). Запись по существующему ключу в других позициях идёт через член `edit` у `at(key:)`. Прежнее значение отбрасывается и требует `V: ImplicitlyDestroyable` |
-| литерал `[a, b, c]` | — | Тип литерала — `Array` рантайма, который назван в конфигурации программы ([конфигурация сборки](../build-config.md)). Компилятор создаёт этот `Array` на месте литерала и выбирает, где лежит его память: на стеке, в куче или в образе программы для постоянных данных. Контракта нет |
+| литерал `[a, b, c]` | — | Тип литерала — `Array` рантайма, который назван в конфигурации программы ([конфигурация сборки](../build-config.md)). Литерал — это `fill`, развёрнутый компилятором (решение 2026-12-25): сначала область, затем элементы слева направо, каждый пишется прямо в свой слот. Где лежит память — на стеке, в куче или в образе программы — выбирает компилятор; постоянный литерал — одно копирование из образа программы; `[]` памяти не берёт. Элемент, вычисление которого бросает, идёт через вторую перегрузку `fill` с бросающим построителем, для `T: ImplicitlyDestroyable`, с откатом уже записанных слотов. Контракта нет |
 | `copy x` | `lang::Copyable` | Источник только читается; результат независим от источника ([контракты](value-operations.md#оператор-copy)) |
 | `clone x` | `lang::Cloneable` | Источник только читается; данные в куче становятся общими, их владение доказано счётчиком или layout ([контракты](value-operations.md#оператор-clone)) |
 | `"${x}"` | `lang::Interpolatable` | `fn writeText(buffer: mut TextBuffer) -> Int`: пишет в буфер столько текста, сколько входит, и возвращает, сколько байт нужно всему тексту. Текст примитивов пишет рантайм через `lang::PrimitiveText`; `TextBuffer` объявлен в `lang::` |
@@ -126,9 +127,9 @@ Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptiona
 contract Indexable<Access Item, Index = Int> {
     set Elements
     var count: Int { get }
-    read fn contains(index: Index) -> Bool nothrows
+    read fn hasIndex(index: Index) -> Bool nothrows
     Access<self[index]> fn at(index: Index) -> &Access<self[index]> Item throws only BoundsError
-        ensures throws BoundsError <==> !contains(index)
+        ensures throws BoundsError <==> !self.hasIndex(index)
 
     invariants {
         Access == read || Access == edit || Access == mut
@@ -138,7 +139,7 @@ contract Indexable<Access Item, Index = Int> {
 contract Sliceable<Access Item> : Indexable<Access Item> {
     Access<self[start ..< end]> fn slice(start: Int, end: Int) -> &Access<self[start ..< end]> Slice<Item>
         throws only BoundsError
-        ensures throws BoundsError <==> !(0 <= start <= end <= count)
+        ensures throws BoundsError <==> !(0 <= start <= end <= self.count)
 
     invariants {
         Access == read || Access == edit
@@ -147,9 +148,9 @@ contract Sliceable<Access Item> : Indexable<Access Item> {
 
 contract Swappable<Index = Int> {
     set Elements
-    read fn contains(index: Index) -> Bool nothrows
+    read fn hasIndex(index: Index) -> Bool nothrows
     edit<self[i], self[j]> fn swapAt(i: Index, j: Index) throws only BoundsError
-        ensures throws BoundsError <==> !(contains(i) && contains(j))
+        ensures throws BoundsError <==> !(self.hasIndex(i) && self.hasIndex(j))
 }
 
 contract Appendable<Item> {
@@ -175,28 +176,34 @@ contract Reservable {
     mut fn reserve(room: Int) nothrows
         requires room >= 0
         ensures self.capacity - self.count >= room && self.count == previous(self.count)
+        ensures (throws AllocationError || throws OverflowError)
+            ==> self.count == previous(self.count) && self.capacity == previous(self.capacity)
 }
 
 contract RoomAppendable<Item> : Appendable<Item>, Reservable {
     edit<self.count, self[count]> fn append(value: own Item) nothrows
-        requires count < capacity
-        ensures count == previous(count) + 1
+        requires self.count < self.capacity
+        ensures self.count == previous(self.count) + 1
 }
 
 contract Growable<Item> : RoomAppendable<Item> {
     mut fn grow nothrows
-        ensures capacity > count && count == previous(count)
+        ensures self.capacity > self.count && self.count == previous(self.count)
+        ensures (throws AllocationError || throws OverflowError)
+            ==> self.count == previous(self.count) && self.capacity == previous(self.capacity)
 }
 
 contract RoomKeyInsertable<Key, Value> : KeyInsertable<Key, Value>, Reservable {
     edit<self.count, self[_]> fn insert(key: own Key, value: own Value) -> own Value? nothrows
-        requires count < capacity
+        requires self.count < self.capacity
         ensures self.count <= previous(self.count) + 1 && self.capacity == previous(self.capacity)
 }
 
 contract KeyGrowable<Key, Value> : RoomKeyInsertable<Key, Value> {
     mut fn grow nothrows
-        ensures capacity > count && count == previous(count)
+        ensures self.capacity > self.count && self.count == previous(self.count)
+        ensures (throws AllocationError || throws OverflowError)
+            ==> self.count == previous(self.count) && self.capacity == previous(self.capacity)
 }
 
 contract KeyIndexable<Key, Access Value> {
@@ -226,9 +233,9 @@ contract KeyRemovable<Key, Value> {
 `[index]` доказывает, что два места разные, только на видимом `items![index]` над `Area`; иначе он значит `[_]`. В
 обобщённом коде это решает каждая подстановка.
 
-Граница индекса записана в контракте, а не в правиле компилятора: `contains(index:)` говорит, есть ли элемент по
+Граница индекса записана в контракте, а не в правиле компилятора: `hasIndex(index:)` говорит, есть ли элемент по
 индексу (у индекса `Int` — `0 <= index && index < count`), и `ensures` члена связывает с ним `BoundsError`. Так же
-`slice` связывает исключение с `0 <= start <= end <= count`, а `swapAt` — с `contains` обоих индексов. Каждый
+`slice` связывает исключение с `0 <= start <= end <= count`, а `swapAt` — с `hasIndex` обоих индексов. Каждый
 изменяющий член пишет в праве, что он меняет: `mut` — объект целиком, пометка пути (`edit<self.count, self[count]>`)
 — только названные части; индексы в пути читаются на входе в вызов.
 
@@ -271,8 +278,9 @@ if name == "Привет" {   // пока String встроен: lang::StringEqu
 
 `lang::Arithmetic` включает `Equatable` и даёт `+`, `-`, `*`, `/` и унарный `-`. `lang::Number` включает `Arithmetic`
 и `Comparable` и добавляет `%`. `Int`, `Float` и другие числа рантайма и std (`BigInt`, `Decimal`) реализуют `Number`;
-`Complex<T>` — только `Arithmetic`: порядка и остатка у комплексных чисел нет. Generic-код берёт меньший контракт,
-которого ему хватает:
+`Complex<T>` — только `Arithmetic`: порядка и остатка у комплексных чисел нет. Ноль типа даёт
+`static fn zero -> own Self` контракта `Arithmetic`: `Int.zero()` — `0`, `Float.zero()` — `0.0`. Generic-код берёт
+меньший контракт, которого ему хватает:
 
 ```efen
 fn square<T: Arithmetic>(x: T) -> T {        // и Complex<Float>
@@ -332,7 +340,7 @@ implementation Trap {
 
 | Пункт | Форма | Свойства |
 |---|---|---|
-| Тип строкового литерала | `String` | В слое `lang`; раскладка — часть версии рантайма; литерал — постоянные байты, которые никогда не освобождаются; `+` и `copy` — выше аллокатора |
+| Тип строкового литерала | `String` | В слое `lang`; раскладка — часть версии рантайма; литерал — постоянные байты, которые никогда не освобождаются; `copy` — выше аллокатора; оператора `+` у строк нет ([склейка строк](../types/strings.md#склейка-строк)) |
 | Тип литерала массива `[1, 2]` | `Array` рантайма, названный в конфигурации программы | Выше аллокатора; раскладка — часть версии рантайма |
 
 | Тип | Где объявлен | Что это |
@@ -347,6 +355,7 @@ implementation Trap {
 | `ReferencePath<Index>` | структура слоя `lang` рантайма | путь ссылки функции внутри замыкания; не `Copyable` и не `Cloneable`. Компилятор пишет поле `index` |
 | `ClosureCopying`, `ClosureCloning` | контракты `@unique` в `lang::`; реализация по умолчанию — рантайма, программа связывает свою в `provide` | `copy` и `clone` структуры `Closure`: новое замыкание из того же кода и копии или клона окружения ([значение замыкания](../closure.md#значение-замыкания)) |
 | `Slice<T>` | тип отрезка слотов; ссылка на него — два слова рантайма | результат встроенного `area[a ..< b]` и члена `slice(start:end:)` |
+| `StringSlice` | тип отрезка строки; ссылка на него — два слова рантайма: адрес и число байтов | результат `text[a ..< b]` и `text.slice(start:end:)` у `String` ([срез строки](../types/strings.md#срез-строки)) |
 | `Interval`, `Range<T>` | структуры рантайма | значение оператора диапазона; снимок данных ([коллекции](../types/collections.md)) |
 
 ### Память

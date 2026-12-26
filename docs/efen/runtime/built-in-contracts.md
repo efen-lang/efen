@@ -379,11 +379,12 @@ Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptiona
 - `x != null` — `x.hasValue()`, `x!` — `x.unwrap()`, `if let` — `hasValue`, затем `unwrap`.
 - `unwrap` берёт право параметром `Access`: ссылка на значение несёт право, с которым взят опциональный слот. Под
   `edit o` запись `o!.name = "b"` — запись в значение, под `read o` — ошибка.
-- Разворачивание по ожидаемому типу даёт одна стратегия `OptionalOrThrow` — псевдоним значения; копию копируемого
-  значения даёт общее правило при связывании:
+- Разворачивание по ожидаемому типу даёт у места стратегия `OptionalOrThrow` — псевдоним значения; копию копируемого
+  значения даёт общее правило при связывании. Готовое значение (результат вызова, `take`) забирает `TakenOrThrow`:
 
 ```efen
-static fn coerce(value: read T?) -> read<value!> T throws MissingOptionalError
+static fn coerce(value: read T?) -> read<value!> T throws MissingOptionalError    // OptionalOrThrow
+static fn coerce(value: own T?) -> own T throws MissingOptionalError              // TakenOrThrow
 ```
 
 <a id="generator"></a>
@@ -490,13 +491,26 @@ contract FixedSize {
 }
 ```
 
-Контракт входит в условие `requires Type is FixedSize ==> size == sizeOf(Type)`
+Контракт входит в условие `requires Type conforms FixedSize ==> size == sizeOf(Type)`
 у `allocate` и `tryAllocate` стратегии одного типа: такому типу компилятор
 передаёт ровно `sizeOf(Type)`. Пул слотов одного размера
 объявляет параметр `<T: Allocatable & FixedSize>`. Тип динамического размера
 объявляет статический метод `sizeOf` над полями размера, и FLOW доказывает, что
 метод согласован с инвариантом размера типа
 ([область с разным шагом](../memory/layout/declaration.md#область-с-разным-шагом)).
+
+## KnownSize
+
+Контракт слоя `memory` без обязательных членов: размер значения известен до того, как значение создано. Соответствие
+выводит компилятор. Соответствуют тип `FixedSize`, обычная структура и вариант (их размер один), и тип динамического
+размера, который объявляет статический метод `sizeOf` над полями размера. Это ограничение параметра
+`AllocatorType<Type: KnownSize>`: стратегия одного типа размещает и элемент косвенной формы массива, обычную
+структуру ([два параметра памяти](../memory/allocator.md#два-параметра-памяти)).
+
+```efen
+contract KnownSize {
+}
+```
 
 ## Freezable
 

@@ -690,7 +690,7 @@ if valid {
 
 ```efen
 let items = ["apple", "banana", "cherry"]
-let indexed = items.enumerated()  // Возвращает [(Int, String)]
+let indexed = items.enumerate()  // Возвращает [(Int, String)]
 
 for (index, item) in indexed {
     echo "${index}: ${item}"
