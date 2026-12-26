@@ -18,6 +18,9 @@ let scores = ["Alice": 95, "Bob": 87, "Charlie": 92]
 
 ### Типы ключей
 
+У словаря один тип ключа и один тип значения, поэтому литерал со значениями разных типов — ошибка `type.mismatch`;
+запись с полями разных типов объявляют [структурой](../structs.md).
+
 Словари могут использовать различные типы в качестве ключей:
 
 ```efen
@@ -56,8 +59,8 @@ let emptyScores: [String: Int] = [:]
 
 ```efen
 let config = [
-    "host": "localhost",
     "port": 8080,
+    "retries": 3,
     "timeout": 5000,  // запятая после последнего элемента разрешена
 ]
 
@@ -73,8 +76,8 @@ let small = ["a": 1, "b": 2]
 
 ```efen
 let users = [
-    "alice": ["age": 25, "city": "Moscow"],
-    "bob": ["age": 30, "city": "London"],
+    "alice": ["country": "Russia", "city": "Moscow"],
+    "bob": ["country": "England", "city": "London"],
 ]
 ```
 
@@ -84,12 +87,12 @@ let users = [
 let config = [
     "database": [
         "host": "localhost",
-        "port": 5432,
+        "port": "5432",
         "name": "mydb",
     ],
     "cache": [
-        "enabled": true,
-        "ttl": 3600,
+        "host": "localhost",
+        "ttl": "3600",
     ],
 ]
 ```
@@ -192,12 +195,14 @@ let matrix: [Int: [Int: Float]] = [
 let config = [
     "app_name": "MyApp",
     "version": "1.0.0",
-    "debug": true
+    "mode": "debug"
 ]
 
-echo "Application: ${config["app_name"]}"
-echo "Version: ${config["version"]}"
+echo "Application: ${config["app_name"] ?? "none"}"
+echo "Version: ${config["version"] ?? "none"}"
 ```
+
+У опционального значения своего текста нет, поэтому в строку его подставляют через `??`.
 
 ### Перевод сообщений
 
@@ -313,12 +318,12 @@ let value = dict["a"]  // Int? = 10
 ```efen
 // Слияние словарей
 let defaults = ["timeout": 30, "retries": 3]
-let custom = ["timeout": 60, "verbose": true]
+let custom = ["timeout": 60, "workers": 4]
 let config = [...defaults, ...custom]
-// Результат: ["timeout": 60, "retries": 3, "verbose": true]
+// Результат: ["timeout": 60, "retries": 3, "workers": 4]
 
 // Добавление новых ключей
-let extended = [...config, "debug": true, "port": 8080]
+let extended = [...config, "depth": 2, "port": 8080]
 
 // Порядок важен - правые значения перезаписывают левые
 let merged = [...["a": 1], ...["a": 2, "b": 3]]
@@ -355,9 +360,9 @@ let result = ["a": 1, "b": 2] + ["b": 3, "c": 4]
 // Результат: ["a": 1, "b": 3, "c": 4]
 
 // Обновление (мутирующий)
-var config = ["host": "localhost", "port": 8080]
-config += ["port": 9000, "debug": true]
-// config теперь: ["host": "localhost", "port": 9000, "debug": true]
+var config = ["timeout": 30, "port": 8080]
+config += ["port": 9000, "retries": 3]
+// config теперь: ["timeout": 30, "port": 9000, "retries": 3]
 ```
 
 **Выбор между `...` и `+`:**
@@ -378,14 +383,16 @@ config += ["port": 9000, "debug": true]
 
 ```efen
 let isDev = true
+let isProd = false
 let hasAuth = true
+let authToken = "token123"
 
 let config = [
     "host": "localhost",
-    "port": 8080,
-    if isDev { "debug": true },           // добавляется, только если isDev == true
-    if hasAuth { "token": authToken },    // добавляется, только если hasAuth == true
-    if isProd { "optimize": true } else { "optimize": false },
+    "port": "8080",
+    if isDev { "level": "debug" },        // добавляется, только если isDev == true
+    if hasAuth { "token": copy authToken }, // добавляется, только если hasAuth == true
+    if isProd { "optimize": "full" } else { "optimize": "none" },
 ]
 ```
 
@@ -401,13 +408,18 @@ let squares = [
 ]
 // Результат: [1: 1, 2: 4, 3: 9, 4: 16, 5: 25]
 
-// Преобразование массива объектов
+// Преобразование массива записей
+struct User {
+    let id: Int
+    let name: String
+}
+
 let users = [
-    ["id": 1, "name": "Alice"],
-    ["id": 2, "name": "Bob"],
+    User(id: 1, name: "Alice"),
+    User(id: 2, name: "Bob"),
 ]
 let userMap = [
-    for user in users { user["id"]: user["name"] }
+    for user in users { user.id: copy user.name }
 ]
 // Результат: [1: "Alice", 2: "Bob"]
 ```
@@ -418,14 +430,20 @@ let userMap = [
 [`for`](../blocks/loops.md):
 
 ```efen
+struct Entry {
+    let key: String
+    let value: Int
+    let valid: Bool
+}
+
 let data = [
-    ["key": "a", "value": 10, "valid": true],
-    ["key": "b", "value": 20, "valid": false],
-    ["key": "c", "value": 30, "valid": true],
+    Entry(key: "a", value: 10, valid: true),
+    Entry(key: "b", value: 20, valid: false),
+    Entry(key: "c", value: 30, valid: true),
 ]
 
 let filtered = [
-    for entry in data where entry["valid"] { entry["key"]: entry["value"] }
+    for entry in data where entry.valid { copy entry.key: entry.value }
 ]
 // Результат: ["a": 10, "c": 30]
 ```
@@ -450,7 +468,7 @@ let filtered = [
 ### Простая деструктуризация
 
 ```efen
-let user = ["name": "John", "age": 30, "city": "NYC"]
+let user = ["name": "John", "age": "30", "city": "NYC"]
 
 // Извлечение значений
 let ["name": name, "age": age] = user
@@ -465,8 +483,8 @@ echo "${name} is ${age} years old"
 let user = ["name": "John"]
 
 // Если ключ отсутствует, используется значение по умолчанию
-let ["name": name, "age": age = 0, "city": city = "Unknown"] = user
-// name = "John", age = 0, city = "Unknown"
+let ["name": name, "age": age = "0", "city": city = "Unknown"] = user
+// name = "John", age = "0", city = "Unknown"
 ```
 
 <a id="rest-operator-остальные-элементы"></a>
@@ -476,11 +494,11 @@ let ["name": name, "age": age = 0, "city": city = "Unknown"] = user
 ### Сбор оставшихся элементов
 
 ```efen
-let user = ["id": 1, "name": "John", "age": 30, "city": "NYC"]
+let user = ["id": "1", "name": "John", "age": "30", "city": "NYC"]
 
 // Извлечь id, остальное в rest
 let ["id": id, ...rest] = user
-// id = 1, rest = ["name": "John", "age": 30, "city": "NYC"]
+// id = "1", rest = ["name": "John", "age": "30", "city": "NYC"]
 ```
 
 <a id="вложенный-destructuring"></a>

@@ -27,6 +27,8 @@
 
 ```efen
 enum Stat {
+    conforms CaseIterable
+
     health
     mana
     stamina
@@ -37,7 +39,7 @@ stats[.health] = 100
 stats[.mana] = 50
 stats[.stamina] = 100
 
-for stat in Stat {
+for stat in Stat.allCases {
     echo stats[stat]
 }
 ```
