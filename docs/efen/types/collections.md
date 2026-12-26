@@ -1058,7 +1058,7 @@ let hasEven = numbers.any => number % 2 == 0  // true
 // all - проверка всех элементов
 let allPositive = numbers.all => number > 0  // true
 
-// contains - проверка наличия элемента
+// contains - есть ли элемент с таким значением; есть ли место с таким номером, говорит hasIndex(index:)
 let hasThree = numbers.contains(3)  // true
 ```
 

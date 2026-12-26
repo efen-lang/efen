@@ -89,7 +89,7 @@ Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptiona
 | `<` `>` `<=` `>=` `<=>` | `lang::Comparable` | Аргументы только читаются; `nothrows` |
 | `+` `-` `*` `/`, унарный `-` | `lang::Arithmetic` | Аргументы только читаются; результат — новое значение во владении вызывающего. Реализуют только `lang::`, рантайм и std |
 | `%` | `lang::Number` | То же |
-| `v[i]` у коллекции из библиотеки | `lang::Indexable` | `v.at(index: i)`. Член выбирает позиция, не шире права на объект вызова: чтение — `read`; запись (`v[i] = x`, `v[i] += x`, `v[i]++`, `v[i].f = x`, `&v[i]`, аргумент `edit` или `mut`, объект вызова метода с правом `edit` или `mut`, `v[i][] = x`, `swap`) — `edit`, если он есть, иначе `mut`; `take v[i]` — ошибка: элемент удаляет только явный вызов `v.remove(at: i)`, который требует `mut`. В обобщённом коде — самый узкий член, который даёт ограничение. Член возвращает ссылку: контракт пишет `&Access<self[index]> Item`, реализация `Vector` — ровно свой слот, `&Access<self.items![index]> T` ([ссылка в результате](../types/ownership.md#место-в-результате-функции)). Оператор — поле или элемент, `&` у него не пишут (`&v[i]` — ссылка, `let s = v[i]` — значение); прямой вызов, результат которого сохраняют, пишется с `&`: `let r = &v.at(index: 2)`. Ссылка из члена `edit` разрешает `mut` над значением слота, если запись не уничтожает объявленный элемент множества `v` ([права](../memory/memory-rules.md#права)). Граница — в контракте: `at` бросает только `BoundsError`, и ровно когда `!contains(index)` (у индекса `Int` — вне `0 ..< count`); FLOW видит это по `ensures` вызова |
+| `v[i]` у коллекции из библиотеки | `lang::Indexable` | `v.at(index: i)`. Член выбирает позиция, не шире права на объект вызова: чтение — `read`; запись (`v[i] = x`, `v[i] += x`, `v[i]++`, `v[i].f = x`, `&v[i]`, аргумент `edit` или `mut`, объект вызова метода с правом `edit` или `mut`, `v[i][] = x`, `swap`) — `edit`, если он есть, иначе `mut`; `take v[i]` — ошибка: элемент удаляет только явный вызов `v.remove(at: i)`, который требует `mut`. В обобщённом коде — самый узкий член, который даёт ограничение. Член возвращает ссылку: контракт пишет `&Access<self[index]> Item`, реализация `Vector` — ровно свой слот, `&Access<self.items![index]> T` ([ссылка в результате](../types/ownership.md#место-в-результате-функции)). Оператор — поле или элемент, `&` у него не пишут (`&v[i]` — ссылка, `let s = v[i]` — значение); прямой вызов, результат которого сохраняют, пишется с `&`: `let r = &v.at(index: 2)`. Ссылка из члена `edit` разрешает `mut` над значением слота, если запись не уничтожает объявленный элемент множества `v` ([права](../memory/memory-rules.md#права)). Граница — в контракте: `at` бросает только `BoundsError`, и ровно когда `!hasIndex(index)` (у индекса `Int` — вне `0 ..< count`); FLOW видит это по `ensures` вызова |
 | `v[range]`, все восемь форм, у коллекции из библиотеки | `lang::Sliceable` | Компилятор приводит диапазон к `start ..< end` (`a + 1`, `b + 1` бросают `OverflowError`; открытая граница — `0` или `v.count` в момент вызова) и вызывает `v.slice(start:end:)`. Результат — ссылка на срез `Slice<T>` ровно на слоты `start ..< end`: контракт пишет `&Access<self[start ..< end]> Slice<Item>`, реализация `Vector` — `&Access<self.items![start ..< end]> Slice<T>`; срез хранит свою длину. `slice` бросает только `BoundsError`, и ровно когда нарушено `0 <= start <= end <= count` (`ensures` контракта) |
 | `v[] = x` | `lang::Appendable` | `v.append(value: x)` по правилам параметра `own`; `nothrows`. Член выбирает право на объект вызова: при праве `mut` это член `mut` (`Appendable.append`), при одном `edit` — член `edit`: у конкретного типа его реализацию (`LinkedList.append` объявлен `edit fn`), в обобщённом коде `RoomAppendable.append`, который требует `count < capacity` ([наследование контрактов](../contracts.md#наследование-контрактов)). Если тип `v` или его ограничение соответствует `lang::Growable`, право на `v` — `mut` и `requires count < capacity` члена `edit` доказан по `ensures` `grow` и прототипам внутри `x`, порядок меняется обязательно: `v.grow()` выполняется до вычисления `x`, и `x` добавляется членом `edit`; иначе действует обычный порядок ([условия и последствия](../functions.md#рост-до-значения)). В обходе той же коллекции, добавление которой может переместить элементы (`Vector`), `v[] = x`, после которого обход продолжается, требует заголовка `for x in joint mut v`, какой бы член ни выбрал объект вызова ([итератор как структура](../types/access-regions.md#итератор-как-структура)) |
 | `d[k]`, `d[k] = x` | `lang::KeyIndexable`, `lang::KeyInsertable` | `d[k]` — `d.at(key: k)`, результат `&Access<self[_]> V?`: ссылка на значение по ключу или «нет ссылки»; `d[k]` в позиции значения даёт `V?` — `null` или значение по правилу типа (`let age = ages["Alice"]` — `Int?`); остальные позиции записи — член `edit`, ключ должен быть. Присваивание `d[k] = x` — `d.insert(key: k, value: x)`; право вызова — из сигнатуры члена: `mut` у `KeyInsertable.insert`, `edit` у `RoomKeyInsertable.insert`. Когда у типа оба члена, присваивание берёт член с самым широким правом, которое даёт объект вызова. У `lang::KeyGrowable` под правом `mut` при выполненных условиях порядок меняется обязательно: `d.grow()` выполняется до вычисления `x`, и `x` вставляется членом `edit` ([условия и последствия](../functions.md#рост-до-значения)). В обходе того же словаря, `insert` которого может перестроить таблицу, `d[k] = x`, после которого обход продолжается, требует заголовка `for x in joint mut d`, какой бы член ни выбрал объект вызова ([итератор как структура](../types/access-regions.md#итератор-как-структура)). Запись по существующему ключу в других позициях идёт через член `edit` у `at(key:)`. Прежнее значение отбрасывается и требует `V: ImplicitlyDestroyable` |
@@ -127,9 +127,9 @@ Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptiona
 contract Indexable<Access Item, Index = Int> {
     set Elements
     var count: Int { get }
-    read fn contains(index: Index) -> Bool nothrows
+    read fn hasIndex(index: Index) -> Bool nothrows
     Access<self[index]> fn at(index: Index) -> &Access<self[index]> Item throws only BoundsError
-        ensures throws BoundsError <==> !self.contains(index)
+        ensures throws BoundsError <==> !self.hasIndex(index)
 
     invariants {
         Access == read || Access == edit || Access == mut
@@ -148,9 +148,9 @@ contract Sliceable<Access Item> : Indexable<Access Item> {
 
 contract Swappable<Index = Int> {
     set Elements
-    read fn contains(index: Index) -> Bool nothrows
+    read fn hasIndex(index: Index) -> Bool nothrows
     edit<self[i], self[j]> fn swapAt(i: Index, j: Index) throws only BoundsError
-        ensures throws BoundsError <==> !(self.contains(i) && self.contains(j))
+        ensures throws BoundsError <==> !(self.hasIndex(i) && self.hasIndex(j))
 }
 
 contract Appendable<Item> {
@@ -233,9 +233,9 @@ contract KeyRemovable<Key, Value> {
 `[index]` доказывает, что два места разные, только на видимом `items![index]` над `Area`; иначе он значит `[_]`. В
 обобщённом коде это решает каждая подстановка.
 
-Граница индекса записана в контракте, а не в правиле компилятора: `contains(index:)` говорит, есть ли элемент по
+Граница индекса записана в контракте, а не в правиле компилятора: `hasIndex(index:)` говорит, есть ли элемент по
 индексу (у индекса `Int` — `0 <= index && index < count`), и `ensures` члена связывает с ним `BoundsError`. Так же
-`slice` связывает исключение с `0 <= start <= end <= count`, а `swapAt` — с `contains` обоих индексов. Каждый
+`slice` связывает исключение с `0 <= start <= end <= count`, а `swapAt` — с `hasIndex` обоих индексов. Каждый
 изменяющий член пишет в праве, что он меняет: `mut` — объект целиком, пометка пути (`edit<self.count, self[count]>`)
 — только названные части; индексы в пути читаются на входе в вызов.
 
