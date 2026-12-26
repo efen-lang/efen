@@ -901,13 +901,13 @@ while let x = &it.next() { print(x) } // то же: while let снимает в�
 let numbers = [1, 2, 3, 4, 5]
 
 for number in numbers {
-    println(number)
+    print(number)
 }
 
 // Эквивалентно:
 var iter = numbers.iterator()          // ArrayIterator: next возвращает ссылку
 while let number = &iter.next() {
-    println(number)
+    print(number)
 }
 ```
 
@@ -1117,17 +1117,17 @@ let numbers = [1, 2, 3, 4, 5]
 // Цепочка операций не выполняется сразу
 let lazyResult = numbers
     .map => {
-        println("Mapping: ${item}")
+        print("Mapping: ${item}")
         item * 2
     }
     .filter => {
-        println("Filtering: ${item}")
+        print("Filtering: ${item}")
         item > 5
     }
 
 // Вычисление начнётся только здесь
 for value in lazyResult {
-    println("Result: ${value}")
+    print("Result: ${value}")
 }
 
 // Вывод:
@@ -1190,7 +1190,7 @@ class CountingIterator {
 var iter = CountingIterator(start: 1, end: 5)
 
 while let value = iter.next() {
-    println(value)  // 1, 2, 3, 4
+    print(value)  // 1, 2, 3, 4
 }
 ```
 
@@ -1247,7 +1247,7 @@ list.add(20)
 list.add(30)
 
 for value in list {
-    println(value)  // 10, 20, 30
+    print(value)  // 10, 20, 30
 }
 ```
 
@@ -1287,17 +1287,17 @@ let dict = ["one": 1, "two": 2, "three": 3]
 
 // Итерация по парам ключ-значение
 for (key, value) in dict {
-    println("${key}: ${value}")
+    print("${key}: ${value}")
 }
 
 // Итерация только по ключам
 for key in dict.keys() {
-    println(key)
+    print(key)
 }
 
 // Итерация только по значениям
 for value in dict.values() {
-    println(value)
+    print(value)
 }
 ```
 

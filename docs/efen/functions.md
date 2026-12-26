@@ -289,7 +289,7 @@ fn greet {
 
 ```efen
 // ✅ В начале инструкции
-println "Hello, World!"
+print "Hello, World!"
 log "Debug message"
 
 // ✅ После знака
@@ -322,12 +322,12 @@ save <| load <| path
 
 ```efen
 // Простые литералы
-println "Hello"
+print "Hello"
 log 42
 debug true
 
 // Сложные выражения
-println "Result: ${result}"
+print "Result: ${result}"
 log x + y * 2
 show count > 0 && count < 100
 
@@ -372,7 +372,7 @@ user.profile.settings.update data
 ```efen
 // Логирование
 log "Starting process"
-println "Done!"
+print "Done!"
 ```
 
 **НЕ рекомендуется использовать** для:
@@ -394,7 +394,7 @@ let result = calculate(x) + calculate(y)
 
 ```efen
 log x + 5        // Эквивалентно: log(x + 5)
-println a * b    // Эквивалентно: println(a * b)
+print a * b      // Эквивалентно: print(a * b)
 show x > 0       // Эквивалентно: show(x > 0)
 ```
 

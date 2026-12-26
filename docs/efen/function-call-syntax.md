@@ -44,7 +44,7 @@ identity<Int>(42)
 
 ```efen
 echo x
-println "Hello, World!"
+print "Hello, World!"
 save document
 ```
 

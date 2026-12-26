@@ -31,7 +31,7 @@
 macro LOG(msg) {
     // Генерирует сырой код, который напрямую вставляется
     let __temp = msg;
-    println("[LOG] ${__temp}");
+    print("[LOG] ${__temp}");
 }
 
 // Проблемы:
@@ -63,7 +63,7 @@ meta fn log(message: String) -> InlineClosure {
     return inline {
         // Работает в своей области видимости
         let timestamp = Time.now()
-        println("[LOG ${timestamp}] ${message}")
+        print("[LOG ${timestamp}] ${message}")
     }
 }
 
@@ -120,9 +120,9 @@ inline (param1: Type1, param2: Type2) -> ReturnType {
 ```efen
 meta fn withLogging(code: InlineClosure) -> InlineClosure {
     return inline {
-        println("Starting")
+        print("Starting")
         ${code}  // Вставка InlineClosure
-        println("Finished")
+        print("Finished")
     }
 }
 
@@ -133,10 +133,10 @@ withLogging => {
 }
 
 // Компилируется в:
-// println("Starting")
+// print("Starting")
 // processData()
 // saveResults()
-// println("Finished")
+// print("Finished")
 ```
 
 Два правила разделяют вставку кода и интерполяцию строк:
@@ -162,7 +162,7 @@ meta fn benchmark(name: String, body: Statement) -> InlineClosure {
         let start = Timer.now()
         ${body}  // Вставка statements
         let duration = Timer.now() - start
-        println("${name}: ${duration}ms")
+        print("${name}: ${duration}ms")
     }
 }
 ```
@@ -186,7 +186,7 @@ meta fn tryCatch(tryBody: Statement, catchBody: Statement) -> InlineClosure {
         try {
             ${tryBody}
         } catch e: Exception {
-            println("Error caught: ${e}")
+            print("Error caught: ${e}")
             ${catchBody}
         }
     }
@@ -215,9 +215,9 @@ use efen::*
 meta fn transform(code: Statement) -> InlineClosure {
     // Можем анализировать и модифицировать
     let wrapped = efen::code {
-        println("Before")
+        print("Before")
         ${code}  // Вставка Statement
-        println("After")
+        print("After")
     }
 
     return inline { ${wrapped} }
@@ -242,9 +242,9 @@ meta fn wrapper(closure: InlineClosure) -> InlineClosure {
     // НЕ можем модифицировать closure
     // Можем только вставить как есть
     return inline {
-        println("Before")
+        print("Before")
         ${closure}  // Вставка InlineClosure
-        println("After")
+        print("After")
     }
 }
 
@@ -268,7 +268,7 @@ meta fn forEach(items: comptime Array, body: InlineClosure) -> InlineClosure {
 
 // Использование - два параметра
 forEach([1, 2, 3], (value, index) -> Void {
-    println("Item ${index}: ${value}")
+    print("Item ${index}: ${value}")
 })
 ```
 
@@ -290,7 +290,7 @@ meta fn tryCatch(tryBody: Statement, catchBody: Statement) -> InlineClosure {
         try {
             ${tryBody}
         } catch e: Exception {
-            println("Error caught: ${e}")
+            print("Error caught: ${e}")
             ${catchBody}
         }
     }
@@ -324,8 +324,8 @@ meta fn ifElse(condition: Bool, thenBody: Statement, elseBody: Statement) -> Inl
 
 // Все параметры именованные
 ifElse(x > 0,
-    thenBody: efen::code { println("Positive") },
-    elseBody: efen::code { println("Non-positive") }
+    thenBody: efen::code { print("Positive") },
+    elseBody: efen::code { print("Non-positive") }
 )
 ```
 
@@ -338,9 +338,9 @@ ifElse(x > 0,
 ```efen
 meta fn withLogging(code: InlineClosure) -> InlineClosure {
     return inline {
-        println("Starting")
+        print("Starting")
         ${code}
-        println("Finished")
+        print("Finished")
     }
 }
 
@@ -371,7 +371,7 @@ retry(3, inline {
 // ✅ ПРАВИЛЬНО - с параметрами closure
 retry(3, (attempt) -> Void {
     connectToAPI()
-    println("Attempt ${attempt}")
+    print("Attempt ${attempt}")
 })
 ```
 
@@ -393,15 +393,15 @@ withTransaction => {
 ```efen
 meta fn measure(name: String, body: InlineClosure) -> InlineClosure {
     return inline {
-        println("Running: ${name}")
+        print("Running: ${name}")
         let start = Timer.now()
         try {
             ${body}
             let duration = Timer.now() - start
-            println("✓ Success: ${duration}ms")
+            print("✓ Success: ${duration}ms")
         } catch e: Exception {
             let duration = Timer.now() - start
-            println("✗ Failed: ${e} (${duration}ms)")
+            print("✗ Failed: ${e} (${duration}ms)")
         }
     }
 }
@@ -422,7 +422,7 @@ meta fn benchmark(setup: Statement, measure: Statement, teardown: Statement) -> 
         ${measure}
         let duration = Timer.now() - start
         ${teardown}
-        println("Time: ${duration}ms")
+        print("Time: ${duration}ms")
     }
 }
 
@@ -496,7 +496,7 @@ retry(3) => { doSomething() }
 ```efen
 meta fn createLogger(level: String) -> InlineClosure {
     let logStatement = efen::code {
-        println("[${level}] Log message")
+        print("[${level}] Log message")
     }
 
     return inline {
@@ -576,7 +576,7 @@ let bad = efen::code {
 // ❌ ОШИБКА: Незакрытая скобка
 let bad2 = efen::code {
     if x > 0 {
-        println("test")
+        print("test")
     // Скобка не закрыта
 }
 // Компилятор сообщит об ошибке
@@ -584,7 +584,7 @@ let bad2 = efen::code {
 // ✅ ПРАВИЛЬНО: Валидный синтаксис
 let good = efen::code {
     if x > 0 {
-        println("test")
+        print("test")
     }
 }
 ```
@@ -607,7 +607,7 @@ meta fn wrapWithCheck(varName: Expression, code: Statement) -> InlineClosure {
 
 // Использование
 wrapWithCheck(user, efen::code {
-    println("User: ${user.name}")
+    print("User: ${user.name}")
 })
 ```
 
@@ -868,7 +868,7 @@ meta fn retry(maxAttempts: Int, body: InlineClosure) -> InlineClosure {
                 if attempts >= maxAttempts {
                     throw e
                 }
-                println("Retry ${attempts}/${maxAttempts}")
+                print("Retry ${attempts}/${maxAttempts}")
             }
         }
     }
@@ -889,7 +889,7 @@ meta fn measureMemory(name: String, body: InlineClosure) -> InlineClosure {
         let memBefore = Runtime.getMemoryUsage()
         ${body}
         let memAfter = Runtime.getMemoryUsage()
-        println("${name} used ${memAfter - memBefore} bytes")
+        print("${name} used ${memAfter - memBefore} bytes")
     }
 }
 
@@ -960,7 +960,7 @@ meta fn safe(code: InlineClosure) -> InlineClosure {
 }
 
 let temp = "user data"
-safe => { println(temp) }  // temp из closure не конфликтует
+safe => { print(temp) }  // temp из closure не конфликтует
 // temp всё ещё "user data"
 ```
 
@@ -1395,7 +1395,7 @@ meta fn benchmark(name: comptime String, code: InlineClosure) -> InlineClosure {
         let result = code()  // Выполняем переданное замыкание
         let endTime = Timer.now()
         let duration = endTime - startTime
-        println("Benchmark '${name}': ${duration}ms")
+        print("Benchmark '${name}': ${duration}ms")
         result  // Возвращаем результат кода
     }
 }
@@ -1448,7 +1448,7 @@ meta fn debugOnly(code: InlineClosure) -> InlineClosure {
 
 // Использование
 debugOnly => {
-    println("Debug info: ${debugData}")
+    print("Debug info: ${debugData}")
     validateInvariants()
 }
 
@@ -1542,7 +1542,7 @@ meta fn repeatTimes(count: comptime Int, code: InlineClosure) -> InlineClosure {
 
 // Замыкание среди нескольких аргументов пишется в скобках
 repeatTimes(3, () -> Void {
-    println("Hello!")
+    print("Hello!")
 })
 
 // Результат:
@@ -1564,7 +1564,7 @@ meta fn forEach<T>(collection: [T], body: inline (T, Int) -> Void) -> InlineClos
 
 // Использование - два параметра
 forEach([1, 2, 3], (value, index) -> Void {
-    println("Item ${index}: ${value}")
+    print("Item ${index}: ${value}")
 })
 ```
 
@@ -1649,7 +1649,7 @@ generateAccessors(Identifier.create("userName"), Type.string())
 ```efen
 meta fn debugInfo -> InlineClosure {
     return inline {
-        println("Debug: ${location.file}:${location.line} in ${location.function}")
+        print("Debug: ${location.file}:${location.line} in ${location.function}")
     }
 }
 
@@ -1768,7 +1768,7 @@ meta fn debugOnly(code: InlineClosure) -> InlineClosure {
 
 // Использование
 debugOnly => {
-    println("Debug information")
+    print("Debug information")
     validateInvariants()
 }
 ```
@@ -1818,8 +1818,8 @@ meta fn smartAssert(condition: Bool, message: String) -> InlineClosure {
         // В debug - полная проверка с детальной информацией
         return inline {
             if !condition {
-                println("Assertion failed: ${message}")
-                println("Location: ${location.file}:${location.line}")
+                print("Assertion failed: ${message}")
+                print("Location: ${location.file}:${location.line}")
                 debugBreak()
             }
         }
@@ -1849,7 +1849,7 @@ meta fn profile(name: String, code: InlineClosure) -> InlineClosure {
 
             let duration = Timer.now() - startTime
             let memUsed = Runtime.getMemoryUsage() - startMem
-            println("Profile '${name}': ${duration}ms, ${memUsed} bytes")
+            print("Profile '${name}': ${duration}ms, ${memUsed} bytes")
         }
     } else {
         // В release - просто выполняем код без профилирования
@@ -2011,7 +2011,7 @@ meta fn validateInterface(type: Type) -> InlineClosure {
 
     let methods = type.getMethods()
     return inline {
-        println("Interface ${type.getName()} has ${methods.count} methods")
+        print("Interface ${type.getName()} has ${methods.count} methods")
     }
 }
 ```
@@ -2151,9 +2151,9 @@ WITH_LOGGING(doWork());  // Вставляется сырой код
 // Efen - код встраивается В closure
 meta fn withLogging(code: InlineClosure) -> InlineClosure {
     return inline {
-        println("Start")
+        print("Start")
         ${code}  // Вставка ВНУТРИ closure
-        println("End")
+        print("End")
     }
 }
 
@@ -2204,7 +2204,7 @@ meta fn smartAssert(condition: Bool, level: comptime String) -> InlineClosure {
     if level == "debug" {
         return inline {
             if !condition {
-                println("Assertion failed at ${location.file}:${location.line}")
+                print("Assertion failed at ${location.file}:${location.line}")
                 debugBreak()
             }
         }
@@ -2406,7 +2406,7 @@ let result = badLength()  // ❌ ОШИБКА КОМПИЛЯЦИИ
 // Вариант A: Statement - inline closure без параметров
 meta fn logMessage(msg: String) -> InlineClosure {
     return inline {  // () -> Void
-        println(msg)
+        print(msg)
     }
 }
 logMessage("test")  // ✅ OK - вызов как statement
@@ -2414,7 +2414,7 @@ logMessage("test")  // ✅ OK - вызов как statement
 // Вариант B: Higher-order function - inline closure с параметрами
 meta fn createLogger -> InlineClosure {
     return inline (msg: String) -> Void {  // (String) -> Void
-        println(msg)
+        print(msg)
     }
 }
 let logger = createLogger()  // ✅ OK - получаем функцию

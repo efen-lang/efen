@@ -377,6 +377,21 @@ String.format("{:<10}", "left")         // "left      "
 String.format("{:^10}", "center")       // "  center  "
 ```
 
+## Вывод текста
+
+Текст в стандартный вывод пишут две функции std. `print` заканчивает строку, `write` оставляет её открытой:
+
+```efen
+write("Имя: ")                           // вывод продолжится на этой же строке
+print("Анна")                            // строка закончена
+print("готово")
+// Имя: Анна
+// готово
+```
+
+Целая строка нужна чаще, поэтому у неё короткое привычное имя. `write` берут для приглашения ко вводу и для хода
+работы, который дописывают в одну строку. Функции `println` нет.
+
 ## Сравнение строк
 
 ### Операторы сравнения
@@ -447,12 +462,12 @@ let text = "Hello"
 
 // Обход кодовых точек Unicode
 for ch in text.chars() {
-    println(ch)
+    print(ch)
 }
 
 // Итерация по графемным кластерам
 for grapheme in text.graphemes() {
-    println(grapheme)
+    print(grapheme)
 }
 ```
 
@@ -485,7 +500,7 @@ let text = "The year is 2024"
 let pattern = Regex(r"\d+")
 
 if pattern.isMatch(text) {
-    println("Found numbers!")
+    print("Found numbers!")
 }
 
 let matches = pattern.findAll(text)      // ["2024"]
@@ -551,8 +566,8 @@ let text = "Hello"
 let upper = text.toUpperCase()
 
 // text остаётся неизменным
-println(text)                             // "Hello"
-println(upper)                            // "HELLO"
+print(text)                               // "Hello"
+print(upper)                              // "HELLO"
 ```
 
 Менять строку на месте могут только `mut`-методы, и только у `var`:
