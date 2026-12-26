@@ -379,11 +379,12 @@ Access<self.value> fn unwrap -> &Access<self.value> T throws only MissingOptiona
 - `x != null` — `x.hasValue()`, `x!` — `x.unwrap()`, `if let` — `hasValue`, затем `unwrap`.
 - `unwrap` берёт право параметром `Access`: ссылка на значение несёт право, с которым взят опциональный слот. Под
   `edit o` запись `o!.name = "b"` — запись в значение, под `read o` — ошибка.
-- Разворачивание по ожидаемому типу даёт одна стратегия `OptionalOrThrow` — псевдоним значения; копию копируемого
-  значения даёт общее правило при связывании:
+- Разворачивание по ожидаемому типу даёт у места стратегия `OptionalOrThrow` — псевдоним значения; копию копируемого
+  значения даёт общее правило при связывании. Готовое значение (результат вызова, `take`) забирает `TakenOrThrow`:
 
 ```efen
-static fn coerce(value: read T?) -> read<value!> T throws MissingOptionalError
+static fn coerce(value: read T?) -> read<value!> T throws MissingOptionalError    // OptionalOrThrow
+static fn coerce(value: own T?) -> own T throws MissingOptionalError              // TakenOrThrow
 ```
 
 <a id="generator"></a>
