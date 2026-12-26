@@ -297,11 +297,13 @@ multispace.trimAll()          // "Hello World" (все множественны�
 
 ### Замена
 
+`replace` меняет все вхождения слева направо, `replaceFirst` — только первое:
+
 ```efen
 let text = "Hello, World!"
 
 text.replace("World", "Efen")           // "Hello, Efen!"
-text.replaceAll("l", "L")               // "HeLLo, WorLd!"
+text.replace("l", "L")                  // "HeLLo, WorLd!"
 text.replaceFirst("o", "0")             // "Hell0, World!"
 ```
 
