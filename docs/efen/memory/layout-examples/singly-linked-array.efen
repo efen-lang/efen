@@ -30,7 +30,9 @@ private fn nodeAt<T: Movable>(list: edit SinglyList<T>, index: Int) -> edit Node
 {
     var current = list.head!
     var position = 0
-    while position < index {
+    while position < index
+        invariant position == Nodes<T>.chain(from: list.head, by: Node<T>.next, until: current).count
+    {
         current = current.next!
         position += 1
     }
@@ -42,7 +44,9 @@ private fn nodeAtMut<T: Movable>(list: mut SinglyList<T>, index: Int) -> mut Nod
 {
     var current = list.head!
     var position = 0
-    while position < index {
+    while position < index
+        invariant position == Nodes<T>.chain(from: list.head, by: Node<T>.next, until: current).count
+    {
         current = current.next!
         position += 1
     }
