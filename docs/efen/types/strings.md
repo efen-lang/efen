@@ -57,8 +57,8 @@ let total = "Сумма: ${numbers.sum()}"
 // Выражение может занимать несколько строк
 let summary = "Итог: ${
     orders
-        .filter => order.isPaid
-        .map => order.total
+        .filter => item.isPaid
+        .map => item.total
         .sum()
 }"
 ```
