@@ -460,7 +460,7 @@ strategy OptionalOrThrow<T> for T {
 Готовое значение `T?`, результат вызова или `take`, забирает вторая стандартная стратегия:
 
 ```efen
-strategy TakenOrThrow<T> for T {
+strategy TakenOrThrow<T: Movable> for T {
     conforms Coerce<own T?>
     static fn coerce(value: own T?) -> own T throws MissingOptionalError {
         return take value!
