@@ -251,7 +251,7 @@ with dialect ReactiveExtension {
     let signal count = 0
 
     effect {
-        println("Count changed: ${count}")
+        print("Count changed: ${count}")
     }
 
     count += 1  // Автоматически триггерит effect
@@ -337,7 +337,7 @@ let phonePattern = regex {
 }
 
 if emailPattern.matches(input) {
-    println("Valid email")
+    print("Valid email")
 }
 ```
 
@@ -356,7 +356,7 @@ dialect MatrixDialect {
     fn parse(source: String) -> Matrix {
         // Парсинг матричного синтаксиса
         let rows = source.lines()
-        let values = rows.map => row.split().map(parseFloat)
+        let values = rows.map => item.split().map(parseFloat)
         return Matrix(values)
     }
 }

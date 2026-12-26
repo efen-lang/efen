@@ -44,7 +44,7 @@ identity<Int>(42)
 
 ```efen
 echo x
-println "Hello, World!"
+print "Hello, World!"
 save document
 ```
 
@@ -221,7 +221,7 @@ list.add item
 numbers.map => item * 2
 
 process user.getName()
-let names = users.map => user.name
+let names = users.map => item.name
 ```
 
 Единственный аргумент-замыкание передаётся хвостом через `=>`. Замыкание среди

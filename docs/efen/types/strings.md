@@ -57,8 +57,8 @@ let total = "Сумма: ${numbers.sum()}"
 // Выражение может занимать несколько строк
 let summary = "Итог: ${
     orders
-        .filter => order.isPaid
-        .map => order.total
+        .filter => item.isPaid
+        .map => item.total
         .sum()
 }"
 ```
@@ -282,6 +282,16 @@ text.capitalize()             // "Hello, world!"
 text.toTitleCase()            // "Hello, World!"
 ```
 
+Регистр меняется по полным правилам Unicode, одинаково при любом языке системы. Длина строки при этом может
+измениться, а греческая сигма в конце слова получает свою форму. `capitalize` делает заглавным первый символ,
+остальные — строчными; `toTitleCase` делает то же с каждым словом между пробельными символами.
+
+```efen
+"straße".toUpperCase()        // "STRASSE"
+"ΟΔΟΣ".toLowerCase()          // "οδος": в конце слова ς
+"it's".toTitleCase()          // "It's"
+```
+
 ### Удаление пробелов
 
 ```efen
@@ -295,15 +305,23 @@ let multispace = "Hello    World"
 multispace.trimAll()          // "Hello World" (все множественные пробелы в один)
 ```
 
+Пробельный символ — любой из 25 символов свойства Unicode White_Space, в том числе табуляция, перевод строки и
+неразрывный пробел. `isBlank`, `trim*` и `split()` считают пробелы одинаково. `trimAll` убирает пробельные символы и
+по краям, а каждый их промежуток внутри заменяет одним пробелом.
+
 ### Замена
+
+`replace` меняет все вхождения слева направо, `replaceFirst` — только первое:
 
 ```efen
 let text = "Hello, World!"
 
 text.replace("World", "Efen")           // "Hello, Efen!"
-text.replaceAll("l", "L")               // "HeLLo, WorLd!"
+text.replace("l", "L")                  // "HeLLo, WorLd!"
 text.replaceFirst("o", "0")             // "Hell0, World!"
 ```
+
+Заменяемый текст не бывает пустым.
 
 ### Разделение строк
 
@@ -318,6 +336,16 @@ let data = "a:b:c:d"
 let parts = data.split(":", 2)          // ["a", "b:c:d"] (максимум 2 части)
 ```
 
+Части — новые строки. Между двумя разделителями подряд, перед первым и после последнего стоит пустая строка:
+
+```efen
+",a,".split(",")                        // ["", "a", ""]
+"".split(",")                           // [""]
+"  ".split()                            // []: без аргумента пустых частей нет
+```
+
+Разделитель не бывает пустым, `limit` не меньше 1; последняя часть хранит оставшиеся разделители.
+
 ### Объединение
 
 ```efen
@@ -327,6 +355,8 @@ let result = words.join(" ")            // "Hello World"
 let numbers = [1, 2, 3]
 let csv = numbers.join(", ")            // "1, 2, 3"
 ```
+
+`join` есть у массива элементов любого типа с `Interpolatable`; у пустого массива он даёт пустую строку.
 
 ### Повторение
 
@@ -352,6 +382,9 @@ let word = "Hi"
 word.padStart(10)                       // "        Hi" (пробелами)
 ```
 
+Ширина считается в символах, как `length()`. Заполнитель из нескольких символов повторяется и обрезается по ширине;
+пустым он не бывает. Строка, которая не короче ширины, возвращается без изменений, новой строкой.
+
 ## Форматирование строк
 
 ### Метод `format`
@@ -376,6 +409,21 @@ String.format("{:>10}", "right")        // "     right"
 String.format("{:<10}", "left")         // "left      "
 String.format("{:^10}", "center")       // "  center  "
 ```
+
+## Вывод текста
+
+Текст в стандартный вывод пишут две функции std. `print` заканчивает строку, `write` оставляет её открытой:
+
+```efen
+write("Имя: ")                           // вывод продолжится на этой же строке
+print("Анна")                            // строка закончена
+print("готово")
+// Имя: Анна
+// готово
+```
+
+Целая строка нужна чаще, поэтому у неё короткое привычное имя. `write` берут для приглашения ко вводу и для хода
+работы, который дописывают в одну строку. Функции `println` нет.
 
 ## Сравнение строк
 
@@ -447,12 +495,12 @@ let text = "Hello"
 
 // Обход кодовых точек Unicode
 for ch in text.chars() {
-    println(ch)
+    print(ch)
 }
 
 // Итерация по графемным кластерам
 for grapheme in text.graphemes() {
-    println(grapheme)
+    print(grapheme)
 }
 ```
 
@@ -485,7 +533,7 @@ let text = "The year is 2024"
 let pattern = Regex(r"\d+")
 
 if pattern.isMatch(text) {
-    println("Found numbers!")
+    print("Found numbers!")
 }
 
 let matches = pattern.findAll(text)      // ["2024"]
@@ -551,8 +599,8 @@ let text = "Hello"
 let upper = text.toUpperCase()
 
 // text остаётся неизменным
-println(text)                             // "Hello"
-println(upper)                            // "HELLO"
+print(text)                               // "Hello"
+print(upper)                              // "HELLO"
 ```
 
 Менять строку на месте могут только `mut`-методы, и только у `var`:

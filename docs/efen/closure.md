@@ -121,11 +121,15 @@ var filtered = data.filter => {
 у всех параметров ожидаемого типа.
 
 ```efen
-let adults = users.filter => user.age > 18 && user.isActive
-let names = users.map => user.name
+let adults = users.filter => item.age > 18 && item.isActive
+let names = users.map => item.name
 dict.forEach => print(key, value)                 // тип (key: K, value: V) -> Void
 pairs.sorted((left, right) => left.key < right.key) // тип без имён параметров
 ```
+
+Методы обхода и коллекций (`map`, `filter`, `find`, `groupBy` и другие) называют параметр замыкания над одним
+элементом `item`, каким бы ни был тип элемента; пара словаря — `key` и `value`, содержимое `T?` — `value`. Другое имя
+пишут полной формой: `users.filter((user) => user.age > 18)`.
 
 Правила:
 

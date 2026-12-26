@@ -901,13 +901,13 @@ while let x = &it.next() { print(x) } // то же: while let снимает в�
 let numbers = [1, 2, 3, 4, 5]
 
 for number in numbers {
-    println(number)
+    print(number)
 }
 
 // Эквивалентно:
 var iter = numbers.iterator()          // ArrayIterator: next возвращает ссылку
 while let number = &iter.next() {
-    println(number)
+    print(number)
 }
 ```
 
@@ -1021,7 +1021,7 @@ let evens = numbers.filter => item % 2 == 0  // [2, 4]
 
 // flatMap - преобразование с развёртыванием
 let nested = [[1, 2], [3, 4], [5]]
-let flattened = nested.flatMap => items  // [1, 2, 3, 4, 5]
+let flattened = nested.flatMap => item  // [1, 2, 3, 4, 5]
 ```
 
 <a id="агрегация"></a>
@@ -1050,13 +1050,13 @@ let total = numbers.sum()  // 15
 let numbers = [1, 2, 3, 4, 5]
 
 // find - поиск первого подходящего элемента
-let found = numbers.find => number > 3  // 4
+let found = numbers.find => item > 3  // 4
 
 // any - проверка существования элемента
-let hasEven = numbers.any => number % 2 == 0  // true
+let hasEven = numbers.any => item % 2 == 0  // true
 
 // all - проверка всех элементов
-let allPositive = numbers.all => number > 0  // true
+let allPositive = numbers.all => item > 0  // true
 
 // contains - есть ли элемент с таким значением; есть ли место с таким номером, говорит hasIndex(index:)
 let hasThree = numbers.contains(3)  // true
@@ -1077,10 +1077,10 @@ let first3 = numbers.take(3)  // [1, 2, 3]
 let last2 = numbers.skip(3)  // [4, 5]
 
 // takeWhile - брать элементы пока условие истинно
-let taken = numbers.takeWhile => number < 4  // [1, 2, 3]
+let taken = numbers.takeWhile => item < 4  // [1, 2, 3]
 
 // skipWhile - пропускать элементы пока условие истинно
-let skipped = numbers.skipWhile => number < 4  // [4, 5]
+let skipped = numbers.skipWhile => item < 4  // [4, 5]
 
 // first - первый элемент
 let first = numbers.first()  // 1
@@ -1117,17 +1117,17 @@ let numbers = [1, 2, 3, 4, 5]
 // Цепочка операций не выполняется сразу
 let lazyResult = numbers
     .map => {
-        println("Mapping: ${item}")
+        print("Mapping: ${item}")
         item * 2
     }
     .filter => {
-        println("Filtering: ${item}")
+        print("Filtering: ${item}")
         item > 5
     }
 
 // Вычисление начнётся только здесь
 for value in lazyResult {
-    println("Result: ${value}")
+    print("Result: ${value}")
 }
 
 // Вывод:
@@ -1190,7 +1190,7 @@ class CountingIterator {
 var iter = CountingIterator(start: 1, end: 5)
 
 while let value = iter.next() {
-    println(value)  // 1, 2, 3, 4
+    print(value)  // 1, 2, 3, 4
 }
 ```
 
@@ -1247,7 +1247,7 @@ list.add(20)
 list.add(30)
 
 for value in list {
-    println(value)  // 10, 20, 30
+    print(value)  // 10, 20, 30
 }
 ```
 
@@ -1287,17 +1287,17 @@ let dict = ["one": 1, "two": 2, "three": 3]
 
 // Итерация по парам ключ-значение
 for (key, value) in dict {
-    println("${key}: ${value}")
+    print("${key}: ${value}")
 }
 
 // Итерация только по ключам
 for key in dict.keys() {
-    println(key)
+    print(key)
 }
 
 // Итерация только по значениям
 for value in dict.values() {
-    println(value)
+    print(value)
 }
 ```
 
@@ -1358,8 +1358,8 @@ for x in numbers {
 3. **Комбинируйте операции в цепочки**:
    ```efen
    let result = users
-       .filter => user.active
-       .map => user.email
+       .filter => item.active
+       .map => item.email
        .sorted()
        .collect()
    ```
@@ -1377,7 +1377,7 @@ for x in numbers {
 let numbers = [1, 2, 3, 4, 5]
 
 // partition - разделение на две коллекции
-let (evens, odds) = numbers.partition => number % 2 == 0
+let (evens, odds) = numbers.partition => item % 2 == 0
 // evens: [2, 4], odds: [1, 3, 5]
 
 // groupBy - группировка по ключу
@@ -1390,7 +1390,7 @@ let sorted = numbers.sorted()  // [1, 2, 3, 4, 5]
 
 // sortedBy - сортировка по ключу
 let words = ["zebra", "apple", "banana"]
-let byLength = words.sortedBy => word.length()  // ["zebra", "apple", "banana"]: у первых двух по пять букв
+let byLength = words.sortedBy => item.length()  // ["zebra", "apple", "banana"]: у первых двух по пять букв
 
 // reversed - переворот
 let reversed = numbers.reversed()  // [5, 4, 3, 2, 1]
@@ -1404,7 +1404,7 @@ let unique = duplicates.distinct()  // [1, 2, 3, 4]
 
 ```efen
 // по имени уже отсортированы: Аня 30, Борис 25, Вера 30
-let byAge = people.sortedBy => person.age   // Борис 25, Аня 30, Вера 30
+let byAge = people.sortedBy => item.age   // Борис 25, Аня 30, Вера 30
 ```
 
 - `sorted()`, `sorted(less:)` и `sortedBy` дают новую коллекцию; `sort()`, `sort(less:)` и `sortBy` сортируют саму
