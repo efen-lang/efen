@@ -247,6 +247,38 @@ public interface Printable { fn print }                      // реализуе
 этого не пишут. Операцию даёт контракт `lang::Extract<Class>`
 ([встроенные контракты](runtime/built-in-contracts.md#is-as-classof)).
 
+Владеющим интерфейсным значением становится только значение, тип которого соответствует
+[`ImplicitlyDestroyable`](disposable.md#implicitlydestroyable): интерфейс не называет, чем закрыть объект, поэтому
+такое значение уничтожается там, где программа его не называет. Класс с явным деструктором туда, где ждут владеющее
+значение интерфейса, не отдают: ошибка в месте передачи. Параметру-типу `T: Shape` для этого нужно ограничение
+`T conforms ImplicitlyDestroyable`. Заимствовать такой объект как интерфейс можно с правом `read`, `edit` и `mut`:
+уничтожает его владелец, по его собственному типу.
+
+```efen
+interface Shape {
+    fn area -> Int
+}
+
+class Door {
+    conforms Destructible
+    implements Shape
+
+    var width: Int
+
+    fn area -> Int { return self.width }
+
+    @destructor(explicit)
+    own fn shut { print("shut") }
+}
+
+fn show(s: read Shape) { print(s.area()) }
+fn ends(s: own Shape) { }                // s уничтожается здесь
+
+let d = Door(width: 1)
+show(s: d)                               // можно: d остаётся у владельца
+ends(s: take d)                          // ошибка: у Door явный деструктор
+```
+
 Интерфейсное значение — структура `lang` из двух полей: объект и таблица методов интерфейса для класса объекта.
 Если объект держит доступ к чужому значению, тип интерфейса называет источник так же, как тип класса:
 
