@@ -278,8 +278,9 @@ if name == "Привет" {   // пока String встроен: lang::StringEqu
 
 `lang::Arithmetic` включает `Equatable` и даёт `+`, `-`, `*`, `/` и унарный `-`. `lang::Number` включает `Arithmetic`
 и `Comparable` и добавляет `%`. `Int`, `Float` и другие числа рантайма и std (`BigInt`, `Decimal`) реализуют `Number`;
-`Complex<T>` — только `Arithmetic`: порядка и остатка у комплексных чисел нет. Generic-код берёт меньший контракт,
-которого ему хватает:
+`Complex<T>` — только `Arithmetic`: порядка и остатка у комплексных чисел нет. Ноль типа даёт
+`static fn zero -> own Self` контракта `Arithmetic`: `Int.zero()` — `0`, `Float.zero()` — `0.0`. Generic-код берёт
+меньший контракт, которого ему хватает:
 
 ```efen
 fn square<T: Arithmetic>(x: T) -> T {        // и Complex<Float>

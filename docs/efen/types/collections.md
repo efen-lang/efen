@@ -1040,7 +1040,7 @@ let product = numbers.fold(1, (acc, x) => acc * x)  // 120
 // count - число элементов: у коллекции это свойство `count` контракта `Indexable`
 let count = numbers.count  // 5
 
-// sum - сумма элементов (для числовых типов)
+// sum - сумма элементов (для числовых типов); у пустой коллекции — ноль типа элемента
 let total = numbers.sum()  // 15
 ```
 
