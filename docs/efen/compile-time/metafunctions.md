@@ -159,10 +159,10 @@ withLogging => {
 ```efen
 meta fn benchmark(name: String, body: Statement) -> InlineClosure {
     return inline {
-        let start = Timer.now()
+        let watch = Stopwatch.start()
         ${body}  // Вставка statements
-        let duration = Timer.now() - start
-        print("${name}: ${duration}ms")
+        let duration = watch.elapsed()
+        print("${name}: ${duration}")
     }
 }
 ```
@@ -394,14 +394,14 @@ withTransaction => {
 meta fn measure(name: String, body: InlineClosure) -> InlineClosure {
     return inline {
         print("Running: ${name}")
-        let start = Timer.now()
+        let watch = Stopwatch.start()
         try {
             ${body}
-            let duration = Timer.now() - start
-            print("✓ Success: ${duration}ms")
+            let duration = watch.elapsed()
+            print("✓ Success: ${duration}")
         } catch e: Exception {
-            let duration = Timer.now() - start
-            print("✗ Failed: ${e} (${duration}ms)")
+            let duration = watch.elapsed()
+            print("✗ Failed: ${e} (${duration})")
         }
     }
 }
@@ -418,11 +418,11 @@ measure("User creation", inline {
 meta fn benchmark(setup: Statement, measure: Statement, teardown: Statement) -> InlineClosure {
     return inline {
         ${setup}
-        let start = Timer.now()
+        let watch = Stopwatch.start()
         ${measure}
-        let duration = Timer.now() - start
+        let duration = watch.elapsed()
         ${teardown}
-        print("Time: ${duration}ms")
+        print("Time: ${duration}")
     }
 }
 
@@ -1405,11 +1405,10 @@ check(y < 100, "y out of range")
 ```efen
 meta fn benchmark(name: comptime String, code: InlineClosure) -> InlineClosure {
     return inline {
-        let startTime = Timer.now()
+        let watch = Stopwatch.start()
         let result = code()  // Выполняем переданное замыкание
-        let endTime = Timer.now()
-        let duration = endTime - startTime
-        print("Benchmark '${name}': ${duration}ms")
+        let duration = watch.elapsed()
+        print("Benchmark '${name}': ${duration}")
         result  // Возвращаем результат кода
     }
 }
@@ -1740,9 +1739,9 @@ meta fn profile(code: InlineClosure) -> InlineClosure {
     let loc = location.toString()
 
     return inline {
-        let start = Timer.now()
+        let watch = Stopwatch.start()
         ${code}
-        let duration = Timer.now() - start
+        let duration = watch.elapsed()
         Profiler.record(loc, duration)
     }
 }
@@ -1856,14 +1855,14 @@ use project::*
 meta fn profile(name: String, code: InlineClosure) -> InlineClosure {
     if project.isDebug() {
         return inline {
-            let startTime = Timer.now()
+            let watch = Stopwatch.start()
             let startMem = Runtime.getMemoryUsage()
 
             ${code}
 
-            let duration = Timer.now() - startTime
+            let duration = watch.elapsed()
             let memUsed = Runtime.getMemoryUsage() - startMem
-            print("Profile '${name}': ${duration}ms, ${memUsed} bytes")
+            print("Profile '${name}': ${duration}, ${memUsed} bytes")
         }
     } else {
         // В release - просто выполняем код без профилирования

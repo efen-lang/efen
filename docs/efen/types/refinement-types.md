@@ -123,7 +123,7 @@ let guess = input.refine()        // ошибка: ожидаемый тип н�
 
 ```efen
 fn abs(x: Int) -> Nat
-    requires x != Int.MIN
+    requires x != Int.min
 {
     if x >= 0 {
         return x.refine()      // доказано: x >= 0

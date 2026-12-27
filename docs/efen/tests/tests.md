@@ -375,7 +375,7 @@ test reverse "двойной разворот возвращает исходн�
 }
 
 test divide "восстанавливает делимое" (a: Int, b: Int)
-    requires b != 0 && !(a == Int.MIN && b == -1)
+    requires b != 0 && !(a == Int.min && b == -1)
 {
     assert (a / b) * b + a % b == a
 }

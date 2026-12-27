@@ -47,6 +47,7 @@ mut fn int<Upper: IntervalBound>(range: Interval<Int, .inclusive, Upper>) -> Int
 mut fn float -> Float                            // 0.0 <= x < 1.0
 mut fn bool -> Bool
 mut fn shuffle<T: Movable>(items: mut [T])       // переставляет элементы, ничего не копирует
+mut fn shuffle<T: Movable>(items: mut [+T])
 
 fn systemRandomBytes(count: Int) -> [+Byte]      // байты системы, без генератора
 ```
@@ -67,7 +68,8 @@ fn systemRandomBytes(count: Int) -> [+Byte]      // байты системы, �
 | `systemRandomBytes(0)` | пустой массив |
 | система не даёт случайных байтов | `fromSystem` и `systemRandomBytes` бросают `NoSystemRandom`. Более слабой замены библиотека не ставит |
 
-`EmptyRange` — исключение, как `BoundsError` у `items[i]`: границы часто приходят из данных, `0..<items.count`.
+`EmptyRange` — сбой ([`Fault`](../throws.md#иерархия)), как `BoundsError` у `items[i]`: границы часто приходят из данных,
+`0..<items.count`.
 
 ## Чего нет в первой версии
 
