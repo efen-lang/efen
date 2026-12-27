@@ -237,8 +237,11 @@ text.endsWith("!")            // true
 text.indexOf("o")             // 4 (первое вхождение)
 text.lastIndexOf("o")         // 8 (последнее вхождение)
 
-text.indexOf("xyz")           // -1 (не найдено)
+text.indexOf("xyz")           // null (не найдено)
 ```
+
+`indexOf` и `lastIndexOf` возвращают `Int?`: `null`, когда вхождения нет (решение Edmond 2026-12-27), как `indexOf`
+коллекции.
 
 ### Извлечение подстрок
 
