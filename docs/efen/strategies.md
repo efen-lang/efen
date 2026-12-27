@@ -744,7 +744,7 @@ strategy Logging for DataStorage {
 
 strategy Validation for DataStorage {
     fn validate -> Bool {
-        return !self.data.isEmpty
+        return self.data.count > 0
     }
 }
 

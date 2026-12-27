@@ -41,7 +41,7 @@ let c = shape as Circle               // не Circle → CastError
 - Умного каста нет: `is` не меняет тип имени `shape`; тип даёт новое имя.
 - `if let c = shape as? Circle` — та же проверка второй записью; она получает диагностику стиля, каноничная форма —
   `if shape is let c as Circle`.
-- `as`, тип которого доказан из фактов (внутри ветки `match s.getClass` с `case Circle`), проверки не делает. `as`
+- `as`, тип которого доказан из фактов (внутри ветки `Circle` в `match s.getClass`), проверки не делает. `as`
   вверх по иерархии (`circle as Shape`) — ошибка: это не проверка; класс становится базой или интерфейсом неявно, по
   ожидаемому типу ([интерфейсы](interfaces.md)).
 - `x as T` и `(x as? T)!` различаются ошибкой: `CastError` или `MissingOptionalError`.
@@ -79,8 +79,8 @@ fn show<T>(x: T) { if x is Int { … } }                             // ошиб
 
 ```efen
 match shape.getClass {
-    case Circle: draw(shape as Circle)        // доказано веткой: проверки нет
-    case Square: draw(shape as Square)
+    Circle: draw(shape as Circle)        // доказано веткой: проверки нет
+    Square: draw(shape as Square)
 }
 ```
 
