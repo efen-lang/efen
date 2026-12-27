@@ -1060,7 +1060,7 @@ for n in joint mut numbers {
 for n in numbers { print(n) }           // тело не меняет структуру numbers
 for n in edit numbers { n *= 2 }        // правка значений через n
 for n in joint mut numbers {            // владелец меняет структуру рядом: обход по позициям
-    if n % 2 == 0 { numbers.remove(at: numbers.firstIndex(of: n)!) }
+    if n % 2 == 0 { numbers.remove(at: numbers.indexOf(n)!) }
 }
 for n in take numbers { print(n) }      // потребление
 ```
