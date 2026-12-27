@@ -337,6 +337,7 @@ contract Equatable {
 ## Hashable
 
 Контракт `lang::` ключа словаря ([словари](../types/dictionaries.md#тип-словаря)). Равные значения дают равный хеш.
+Равенство здесь — ответ `equals`, а не `==`: у ключа-класса это написанный им метод.
 
 ```efen
 contract Hashable : Equatable {
