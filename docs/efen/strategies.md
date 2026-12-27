@@ -694,6 +694,52 @@ provide UserById for User                       // выбор пакета app
 let index = Index<User, O: ByName>()            // в теле Index — ByName, в byAge — ByAge, UserById здесь не действует
 ```
 
+**Стратегия, которая спрашивает сама себя, — ошибка компиляции** (решение Edmond 2026-12-27). По этим правилам порядок
+`T` в теле стратегии, которую выбрали для `T`, — сама эта стратегия. Метод контракта, который спрашивает тот же метод о
+тех же значениях, вызывал бы сам себя без конца:
+
+```efen
+strategy Descending<T: Comparable & Movable> for T {
+    conforms Comparable
+    fn equals(other: read T) -> Bool nothrows { return self == other }      // ошибка: это снова equals
+    fn compare(other: read T) -> Int nothrows { return other <=> self }     // ошибка: это снова compare
+}
+```
+
+- Ошибка стоит у оператора или у вызова по имени: `==` и `!=`, `<`, `<=`, `>`, `>=` и `<=>`, `equals`, `compare`,
+  `sameKey`, `keyHash`. Правило одно для стратегии любого типа и для стратегии одного типа, `strategy Down for Pair`,
+  когда другого порядка у `Pair` не выбрано.
+- Те же значения — это `self` и параметры метода. Когда они стоят на своих местах, вызов повторяется всегда. Когда
+  переставлены, `other <=> self`, ошибка только там, куда метод приходит при любых значениях: за условием
+  переставленный вызов может закончиться.
+- Не ошибка: другое значение того же типа, `self.next!.compare(other: other.next!)` у звена списка или дети у
+  дерева; другой порядок, который выбран для типа (`provide Up for User`); сравнение того, что в значениях лежит.
+- Вызов через другую функцию, `usual(a: other, b: self)`, компилятор не проверяет.
+
+Обратный порядок пишут там, где он нужен, или называют своим типом:
+
+```efen
+let down = numbers.sorted(less: (a, b) => b < a)
+
+strategy Oldest for User {
+    conforms Comparable
+    fn equals(other: read User) -> Bool { return self.age == other.age }
+    fn compare(other: read User) -> Int { return other.age <=> self.age }
+}
+
+struct Down<T: Comparable & Movable> {
+    let value: T
+}
+
+strategy DownOrder<T: Comparable & Movable> for Down<T> {
+    conforms Comparable
+    fn equals(other: read Down<T>) -> Bool { return self.value == other.value }
+    fn compare(other: read Down<T>) -> Int { return other.value.compare(other: self.value) }
+}
+
+let set = SortedSet<Down<Int>, Order: DownOrder>()
+```
+
 **Идентичность.** В идентичность типа входят стратегии, выбранные для
 ограничений его обобщённой сигнатуры (`K: HashKey`, условия параметров), и так же
 для аргументов этих аргументов. Стратегии, которые выбирает создатель для
