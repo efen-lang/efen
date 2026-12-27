@@ -677,6 +677,41 @@ meta fn doubleValue(expr: Expression) -> InlineClosure {
 Код, который метафункция построила сама, имени не имеет и местом не считается; так же и код другой метафункции,
 вызов которой записан аргументом.
 
+**`efen::StringLiteral` — строка под префиксом**
+
+Метафункция, которую вызывает префикс `prefix x => make(literal)`
+([префикс с подстановками](../type-aliases.md#префикс-с-подстановками)), получает литерал целиком:
+
+- `literal.pieces: [String]` — куски текста вокруг подстановок; их на один больше, чем подстановок, и кусок пуст, если
+  подстановка стоит с краю или рядом с другой;
+- `literal.holes: [Expression]` — код подстановок `${…}` слева направо. Их спрашивают, как аргументы: `name()`,
+  `isPlace()`, `compileError(…, at: literal.holes[0])`.
+
+```efen
+struct Line {
+    prefix x => makeLine(literal)
+    let template: String
+}
+
+meta fn makeLine(literal: StringLiteral) -> Expression {
+    var text = literal.pieces[0]
+    for index in 0 ..< literal.holes.count {
+        text = "${text}{${literal.holes[index].name() ?? "?"}}${literal.pieces[index + 1]}"
+    }
+
+    return efen::code { Line(template: ${text}) }
+}
+
+let line = x"open ${path}: no such file"    // line.template — "open {path}: no such file"
+```
+
+Подстановка вычисляется один раз, слева направо, поэтому код ставит каждую ровно один раз и в порядке записи, иначе
+ошибка у подстановки. Место — переменную, параметр, поле — читать можно сколько угодно раз и в любом порядке или не
+читать совсем.
+
+Такой параметр у метафункции один, у остальных есть значения по умолчанию. Обычный вызов `StringLiteral` не передаёт:
+`makeLine("a")` — ошибка.
+
 **3. `efen::Type` - типы**
 
 Представляет тип данных (уже используется в примерах).
