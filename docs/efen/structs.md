@@ -436,22 +436,6 @@ struct NetworkPacket {
 }
 ```
 
-### Декораторы для генерации кода
-
-```efen
-@equatable
-@hashKey
-struct Person {
-    var name: String
-    var age: Int
-}
-
-// Декораторы автоматически генерируют:
-// - fn equals(other: Person) -> Bool
-// - fn sameKey(other: Person) -> Bool
-// - fn keyHash -> Int
-```
-
 ## Вложенные структуры
 
 ```efen

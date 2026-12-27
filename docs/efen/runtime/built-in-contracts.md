@@ -328,6 +328,12 @@ contract ClassOf<Source> {
 класса это отдельное сравнение: программист пишет его сам и вызывает явно, `a.equals(other: b)`, а `==` сравнивает
 сами объекты ([операторы](../operators.md)).
 
+Класс и `enum` соответствуют контракту без записи, поэтому `[User] == [User]` ничего от класса `User` не требует. Если
+класс своего `equals` не имеет, в обобщённом коде с `T: Equatable` вызов `a.equals(other: b)` — это `a == b`. Строка
+`conforms Equatable` у класса требует написать `equals`. Коллекция или optional сравнивает сами объекты и через `==`, и
+через `equals`, даже когда их класс пишет свой `equals`. Структура и `variant` соответствуют, только когда пишут
+`conforms Equatable`.
+
 ```efen
 contract Equatable {
     read fn equals(other: read Self) -> Bool nothrows
