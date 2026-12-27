@@ -1029,7 +1029,9 @@ check(x > 0, "x must be positive")
 
 ### Возвращаемый тип `InlineClosure`
 
-Метафункции **всегда** возвращают `InlineClosure` — специальный тип, обозначающий Inline Closure:
+Метафункция возвращает `InlineClosure` — специальный тип, обозначающий Inline Closure, или `Expression`, одно
+выражение, которое встаёт на место вызова или литерала
+([префикс с подстановками](../type-aliases.md#префикс-с-подстановками)). `InlineClosure`:
 
 ```efen
 meta fn log(level: String, msg: String) -> InlineClosure {
