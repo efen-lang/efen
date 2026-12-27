@@ -477,7 +477,7 @@ try {
 contract System {
     const PAGE: Int
 
-    fn map(bytes: Int, aligned: Int) -> own Pointer.Zeroed?
+    fn map(bytes: Int, aligned: Int) -> own Pointer.Zeroed? nofail
         requires PAGE > 0 && bytes % PAGE == 0
         ensures result == null || (result.size == bytes && result.alignment == aligned)
 
