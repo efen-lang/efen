@@ -202,6 +202,26 @@ a == c   // true: один объект
 a == b   // false: два объекта, поля равны
 ```
 
+`<`, `<=`, `>`, `>=` и `<=>` двух объектов класса — ошибка компиляции, у значения интерфейса и у optional от класса
+тоже: `==` не вызывает `equals` автора, и порядок по знаку разошёлся бы с ним (решение Edmond 2026-12-27). Порядок,
+который автор написал, вызывают по имени: `a.compare(other: b) < 0`. Обобщённый код с `a < b` при `T: Comparable` для
+класса не создаётся: ошибка стоит в месте вызова и называет строку обобщённого кода. Библиотека вызывает `compare` по
+имени, поэтому `users.sort()`, `min(a, b)` и `SortedSet<User, Order: ByAge>` работают и с объектами.
+
+```efen
+class User {
+    conforms Comparable
+    let age: Int
+
+    fn equals(other: read User) -> Bool nothrows { return self.age == other.age }
+    fn compare(other: read User) -> Int nothrows { return self.age <=> other.age }
+}
+
+fn older(a: User, b: User) -> Bool {
+    return a.compare(other: b) > 0      // `a > b` — ошибка
+}
+```
+
 ### Логические и побитовые операторы
 
 ```efen
