@@ -70,7 +70,7 @@ contract ImplicitlyDestroyable {
 }
 ```
 
-- **Стратегия у каждого типа.** Это обычный контракт: тип соответствует ему через стратегию, как `Hashable`. Строки
+- **Стратегия у каждого типа.** Это обычный контракт: тип соответствует ему через стратегию, как `HashKey`. Строки
   `allow implementations` у контракта нет. Стратегия по умолчанию — в рантайме: она уничтожает значение по полям и
   вызывает деструктор класса. Для открытой иерархии стратегия обращается к описателю класса `ClassDescriptor`
   ([OpenClass](#openclass)).
@@ -334,22 +334,32 @@ contract Equatable {
 }
 ```
 
-## Hashable
+## HashKey
 
-Контракт `lang::` ключа словаря ([словари](../types/dictionaries.md#тип-словаря)). Равные значения дают равный хеш.
+Контракт `lang::` ключа словаря и элемента `Set` ([словари](../types/dictionaries.md#ключ-словаря)): `sameKey` говорит,
+один ли это ключ, `keyHash` — его хеш. С `==` и с `equals` контракт не связан: тип, который пишет `HashKey`, пишет оба
+метода. У одного ключа один хеш.
 
 ```efen
-contract Hashable : Equatable {
-    read fn hash -> Int nothrows
+contract HashKey {
+    read fn sameKey(other: read Self) -> Bool nothrows
+    read fn keyHash -> Int nothrows
 
     invariants {
-        forall a, b: Self { a.equals(other: b) ==> a.hash() == b.hash() }
+        forall a, b: Self { a.sameKey(other: b) ==> a.keyHash() == b.keyHash() }
     }
 }
 ```
 
 Закон в `invariants` — утверждение для доказателя: FLOW доказывает его для типа, который соблюдает контракт, а
 недоказанный закон даёт уведомление, не ошибку.
+
+Кто соответствует без записи:
+
+- целые числа, `Bool`, `Char` и `String` — по стратегиям `lang::`, их `sameKey` — это `==`;
+- класс, который `HashKey` не пишет и не получает от базы, — по адресу объекта: ключ тот же, если это один объект.
+
+Остальные типы (структура, `enum`, `variant`) ключом становятся, когда пишут `HashKey`.
 
 ## Callable
 

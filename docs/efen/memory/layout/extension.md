@@ -80,7 +80,7 @@ strategy<T> for DoublyList<T> {
 // Пример E: расширение, пакет cache
 use lists::linked
 
-layout<K: Hashable, V: Movable>: lists::Lists<Entry<K, V>> {     // расширение без open имени не имеет
+layout<K: HashKey, V: Movable>: lists::Lists<Entry<K, V>> {     // расширение без open имени не имеет
     public struct Entry { let key: K; var value: V }
     struct Bucket { var node: Lists<Entry>.Nodes.Item? = null }      // указатель в множество базового
 

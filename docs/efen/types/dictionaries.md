@@ -172,9 +172,9 @@ let removed = ages.remove(key: "Bob")   // Int? = 30
 Тип словаря `[K: V]` — встроенная краткая запись `Dictionary<K, V>`, хеш-массива рантайма; он лежит в рантайме рядом с
 `Array`. Его поверхность объявлена в `lang::` классом в контракте, поля и тела даёт рантайм
 ([роли рантайма](../runtime/lang-roles.md)). Словарь соответствует контрактам `KeyIndexable`, `KeyInsertable` и
-`KeyRemovable` из `lang::`. Тип ключа соответствует контрактам `Hashable` и `Movable`, тип значения — `Movable`: вставка
-перемещает оба в словарь. Обобщённая функция пишет эти ограничения сама:
-`fn pick<K: Hashable & Movable, V: Movable>(from: read [K: V])`.
+`KeyRemovable` из `lang::`. Тип ключа соответствует контрактам [`HashKey`](#ключ-словаря) и `Movable`, тип значения — `Movable`:
+вставка перемещает оба в словарь. Обобщённая функция пишет эти ограничения сама:
+`fn pick<K: HashKey & Movable, V: Movable>(from: read [K: V])`.
 
 Тип словаря указывается в квадратных скобках с двоеточием между типом ключа и типом значения:
 
@@ -290,11 +290,66 @@ let dict = ["key": 1, "key": 2]  // Результат: ["key": 2]
 В стандартной реализации словари не гарантируют порядок элементов. 
 Если требуется сохранить порядок вставки, используется специальный тип `OrderedDictionary` из библиотеки.
 
+<a id="ключ-словаря"></a>
+
+### Ключ словаря
+
+Один ли это ключ, решает контракт [`HashKey`](../runtime/built-in-contracts.md#hashkey), а не `==` и не `equals`. Числа,
+кроме `Float`, `Bool`, `Char` и строки — ключи без записи. Структура и `enum` пишут оба метода сами:
+
+```efen
+struct Point {
+    var x: Int
+    var y: Int
+}
+
+strategy PointKey for Point {
+    conforms HashKey
+
+    fn sameKey(other: read Point) -> Bool nothrows { return self.x == other.x && self.y == other.y }
+    fn keyHash -> Int nothrows { return self.x.keyHash() ^ self.y.keyHash() }
+}
+
+let names: [Point: String] = [Point(x: 0, y: 0): "начало"]
+names[Point(x: 0, y: 0)]   // "начало"
+```
+
+Объект класса — ключ без записи, и ключ тот же, только если это тот же объект. Хеш берётся из
+[адреса объекта](../memory.md#адрес-объекта), поэтому порядок обхода такого словаря бывает разным от запуска к запуску.
+
+```efen
+class User {
+    conforms ArcClass
+    let id: Int
+}
+
+let ann = User(id: 1)
+let other = User(id: 1)
+let visits: [User: Int] = [ann: 3]
+visits[ann]     // 3
+visits[other]   // null: другой объект
+```
+
+Кому нужен поиск по содержанию, пишет классу `HashKey`; наследник получает его от базы.
+
+```efen
+class Account {
+    conforms ArcClass, HashKey
+    let number: Int
+
+    fn sameKey(other: read Account) -> Bool nothrows { return self.number == other.number }
+    fn keyHash -> Int nothrows { return self.number }
+}
+```
+
+Копия объекта — другой объект, поэтому ключ по адресу не копируют: `copy d`, операции `Set`, которые копируют элементы,
+и `distinct()` для класса без своего `HashKey` — ошибка компиляции.
+
 ### Сравнение и копия
 
 `a == b` верно, когда пар поровну и у каждого ключа `a` в `b` стоит равное значение; порядок пар не важен. Значения
-сравнивает `==`, поэтому их тип соответствует `Equatable`, а ключи ищет сам словарь. `copy d` — новый словарь с
-копией каждого ключа и значения.
+сравнивает `==`, поэтому их тип соответствует `Equatable`, а ключи ищет сам словарь, по `HashKey`. `copy d` — новый
+словарь с копией каждого ключа и значения.
 
 ```efen
 let a = ["x": 1, "y": 2]
