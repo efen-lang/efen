@@ -633,7 +633,7 @@ for number in numbers {
 // Допустимо: обход, который сам называет изменение структуры рядом; идёт по позициям
 for number in joint mut numbers {
     if number % 2 == 0 {
-        numbers.remove(at: numbers.firstIndex(of: number)!)   // элемент после удалённого сдвигается и будет пропущен
+        numbers.remove(at: numbers.indexOf(number)!)   // элемент после удалённого сдвигается и будет пропущен
     }
 }
 
