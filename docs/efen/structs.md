@@ -440,7 +440,7 @@ struct NetworkPacket {
 
 ```efen
 @equatable
-@hashable
+@hashKey
 struct Person {
     var name: String
     var age: Int
@@ -448,7 +448,8 @@ struct Person {
 
 // Декораторы автоматически генерируют:
 // - fn equals(other: Person) -> Bool
-// - fn hash -> Int
+// - fn sameKey(other: Person) -> Bool
+// - fn keyHash -> Int
 ```
 
 ## Вложенные структуры

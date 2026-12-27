@@ -420,8 +420,8 @@ provide JsonDocument for Documents::Document
 Строку `conforms Iterable` реализует `iterator`, пометка которого равна праву строки, а не более узкий; без такого
 `iterator` требование не выполнено — ошибка в строке `conforms`
 ([доступ метода к self](contracts.md#доступ-метода-к-self)).
-Стратегия контракта без параметра `Access` (`Hashable`) подходит под любое право. Выбора отдельно для каждого метода нет, поэтому `equals` и `hash`
-одного `Hashable` всегда приходят из одной стратегии.
+Стратегия контракта без параметра `Access` (`HashKey`) подходит под любое право. Выбора отдельно для каждого метода нет,
+поэтому `sameKey` и `keyHash` одного `HashKey` всегда приходят из одной стратегии.
 
 Алгоритм выбора расширяется тем же механизмом стратегий. `Resolve<Contract>` —
 встроенная абстракция времени компиляции Efen; контракт в её имени называет род
@@ -599,7 +599,7 @@ for x in take v     // право own  → ArrayDrain<T, own>
 config server {
     provide {
         "shop::Key" {
-            Hashable: hashing::FastHash
+            HashKey: hashing::FastHash
             Comparable: shop::ByIdOrder
         }
     }
@@ -623,12 +623,12 @@ config server {
 через обобщённую цель, не закрывает точную запись программы для этого типа. Выбор
 контракта считается выбором и для каждого контракта, который его уточняет:
 пакет, выбравший `Equatable` для `Key`, не получает `equals` из записи
-программы для `Hashable`, а получает ошибку о расхождении. Правило
+программы для `Comparable`, а получает ошибку о расхождении. Правило
 `Resolve<Contract>` заменяет пункт 4; пункты 1, 2 и 3 действуют до него.
 
 Запись программы для `Equatable` — ошибка, если стратегия пакета типа, собственная строка `conforms` типа или другая
-запись программы даёт этому типу `Hashable` из другой стратегии. Стратегия, которую другой пакет только объявил и не
-выбрал строкой `provide`, записи программы не мешает. Если внутри такого пакета `equals` и `hash` одного типа всё же
+запись программы даёт этому типу `Comparable` из другой стратегии. Стратегия, которую другой пакет только объявил и не
+выбрал строкой `provide`, записи программы не мешает. Если внутри такого пакета `equals` и `compare` одного типа всё же
 берутся из двух стратегий, ошибка стоит там, где код просит оба.
 
 В конфигурации стоят только стратегии, которые `conforms` контракту записи.
@@ -655,8 +655,11 @@ config server {
 ```efen
 // пакет shop
 strategy PointHash for geo::Point {
-    conforms Hashable
-    fn hash -> Int {
+    conforms HashKey
+    fn sameKey(other: read geo::Point) -> Bool nothrows {
+        // тело не важно для примера
+    }
+    fn keyHash -> Int nothrows {
         // тело не важно для примера
     }
 }
@@ -692,7 +695,7 @@ let index = Index<User, O: ByName>()            // в теле Index — ByName,
 ```
 
 **Идентичность.** В идентичность типа входят стратегии, выбранные для
-ограничений его обобщённой сигнатуры (`K: Hashable`, условия параметров), и так же
+ограничений его обобщённой сигнатуры (`K: HashKey`, условия параметров), и так же
 для аргументов этих аргументов. Стратегии, которые выбирает создатель для
 членов под `#if` и для операций обобщённых функций, в идентичность типа не
 входят: `Comparable` для `Key`, выбранный в `app` для сортировки списка, не
@@ -710,8 +713,8 @@ let index = Index<User, O: ByName>()            // в теле Index — ByName,
 совпадают:
 
 ```text
-error: expected Dictionary<shop::Key, Int> [Hashable = lib::KeyHash],
-       found Dictionary<shop::Key, Int> [Hashable = hashing::FastHash]
+error: expected Dictionary<shop::Key, Int> [HashKey = lib::KeyHash],
+       found Dictionary<shop::Key, Int> [HashKey = hashing::FastHash]
   note: lib::KeyHash chosen by provide at lib/src/index.efen:3
   note: hashing::FastHash chosen by the program at server/project.efen:5
   help: rebuild the dictionary: Dictionary(rehashing: value)
