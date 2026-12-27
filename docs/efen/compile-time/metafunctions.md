@@ -491,11 +491,18 @@ retry(3) => { doSomething() }
    - Expression placeholders: `${expr}`
    - Statement placeholders: `${stmt}` (только в inline closures)
 
+3. **Параметр и локальную переменную метафункции блок называет только через `${…}`**
+   - Имена в блоке — имена кода, который он строит, а значения метафункции в нём нет: его вставляет `${value}`
+   - Голое имя параметра или локальной переменной метафункции — ошибка, а не поиск другого объявления с тем же
+     именем; её исправление — `${value}`
+   - Имя, которое объявил сам блок (параметр замыкания, `let`), пишется как есть
+
 **Базовый пример:**
 
 ```efen
 meta fn createLogger(level: String) -> InlineClosure {
     let logStatement = efen::code {
+        let level = ${level}  // в строке `${…}` — интерполяция во время выполнения
         print("[${level}] Log message")
     }
 
@@ -573,6 +580,11 @@ let bad = efen::code {
 }
 // Компилятор сообщит об ошибке синтаксиса
 
+// ❌ ОШИБКА: параметр метафункции назван в блоке голым именем
+meta fn increment(value: Expression) -> Expression {
+    return efen::code { value + 1 }  // исправление: ${value} + 1
+}
+
 // ❌ ОШИБКА: Незакрытая скобка
 let bad2 = efen::code {
     if x > 0 {
@@ -595,7 +607,7 @@ let good = efen::code {
 meta fn wrapWithCheck(varName: Expression, code: Statement) -> InlineClosure {
     let checkStatement = efen::code {
         if ${varName} == null {
-            throw NullError("${varName} is null")
+            throw NullError("the value is null")
         }
     }
 
