@@ -15,6 +15,7 @@
 | Сопоставить каждому элементу перечисления одно значение | `EnumArray<Key, Value>` |
 | Искать значения по ключам | [Словарь `[Key: Value]`](dictionaries.md) |
 | Хранить пары по порядку ключей | [`SortedDictionary<K, V>`](#sorteddictionary-ключи-по-порядку) |
+| Хранить разные значения по порядку | [`SortedSet<T>`](#sortedset-значения-по-порядку) |
 | Снимать наименьший элемент первым | [`PriorityQueue<T>`](#priorityqueue-первым-выходит-наименьший) |
 | Отмечать небольшие неотрицательные числа | [`BitSet`](#bitset-множество-небольших-чисел) |
 
@@ -746,25 +747,45 @@ struct LinkedList<T: Movable, A: Allocator = memory::Automatic>    // LinkedList
 
 `PriorityQueue`, `SortedDictionary` и `SortedSet` из std сравнивают элементы контрактом `Comparable`. Порядок задаёт
 параметр `Order` — имя стратегии ([стратегия как параметр](../generics.md#стратегия-как-параметр)). Без него действует
-собственный порядок типа: числа по величине, строки по `<`, свой тип по своему `compare`.
+порядок, выбранный для типа там, где коллекция создана: строка `provide`, если она есть, иначе порядок самого типа —
+числа по величине, строки по `<`, свой тип по своему `compare`.
 
 ```efen
-let words = SortedDictionary<String, Int>()              // собственный порядок строк
+let words = SortedDictionary<String, Int>()              // обычный порядок строк
 let staff = SortedDictionary<User, Int, Order: ByAge>()  // порядок стратегии ByAge
 let ids = SortedSet<Int>()
 ```
 
-Умолчание — стратегия `OwnOrder` из `std::collections::order`. Она не даёт `Comparable`, поэтому выбор порядка остаётся
-за самим типом:
+Выбранный порядок входит в тип коллекции ([идентичность](../strategies.md#тело-обобщённого-объявления)). Там, где для
+элемента выбран другой порядок, это другой тип, и обращение к коллекции — ошибка компиляции, а не промах поиска:
 
 ```efen
-public contract Unordered { }
+struct Index<T: Comparable & Movable, O: Strategy> {
+    provide O for T
+    var all: SortedSet<T>                     // порядок O
+}
+
+provide ByAge for User
+
+fn known(index: read Index<User, O: ByName>, ann: read User) -> Bool {
+    return index.all.contains(ann)            // ошибка: множество упорядочено по ByName, здесь выбран ByAge
+}
+```
+
+Умолчание — стратегия `OwnOrder` из `std::collections::order`. Она не даёт `Comparable`, поэтому сама порядка не
+выбирает:
+
+```efen
+contract Unordered { }
 
 public strategy OwnOrder<T: Movable> for T { conforms Unordered }
 ```
 
-Два значения с `compare == 0` — один ключ. Порядок обязан быть согласованным. Если он не согласован (например, среди
-`Float` есть NaN), место элемента и результат поиска не определены, но каждый элемент хранится и уничтожается один раз.
+Два значения с `compare == 0` — один ключ. У `Float` все NaN равны между собой и стоят после любого числа
+([сравнение](constants.md#сравнение)), поэтому NaN — обычный ключ: он один, последний, и поиск его находит.
+
+Порядок обязан быть согласованным. Если `compare` написан неверно, например для любых двух разных значений отвечает `-1`,
+место элемента и результат поиска не определены, но каждый элемент хранится и уничтожается один раз.
 
 `compare` объявлен `nothrows`, поэтому прервать операцию может только отдельный канал ошибок: сбой, отмена, `assert`
 ([исключения](../throws.md)). Что остаётся в коллекции после этого, сказано у каждой.
@@ -807,6 +828,7 @@ struct PriorityQueue<T: Comparable & Movable, Order: Strategy = OwnOrder, first:
 | `count: Int`, `capacity: Int`, `isEmpty() -> Bool` | `read` | число элементов, число слотов, нет ли элементов |
 | `insert(value: own T)` | `mut` | добавляет элемент |
 | `insert<I: ValueIterator<T>>(contentsOf: mut I)` | `mut` | добавляет значения итератора и один раз восстанавливает порядок; пустая очередь строится за O(n) |
+| `insert(contentsOf: read Slice<T>)` | `mut` | то же с копиями элементов среза; нужен `T: Copyable` |
 | `first() -> &read<self[_]> T?` | `read` | ссылка на первый по порядку |
 | `removeFirst() -> own T?` | `mut` | снимает первый по порядку |
 | `unordered()` | `read` | курсор по всем элементам без обещанного порядка |
@@ -890,7 +912,44 @@ struct SortedDictionary<K: Comparable & Movable, V: Movable, Order: Strategy = O
   уничтожаются, узлы возвращаются аллокатору.
 - **`compare` прервал операцию.** Все сравнения идут раньше первой перестановки, поэтому словарь остаётся каким был.
 
-`SortedSet<T, Order>` стоит на том же дереве: члены у него прежние, `Order` можно не писать.
+### `SortedSet`: значения по порядку
+
+`SortedSet<T>` из std — множество, которое обходят от наименьшего значения. Оно стоит на том же дереве, что
+`SortedDictionary`.
+
+```efen
+use std::collections::sorted_set
+
+var free = SortedSet<Int>()
+free.insert(7)
+free.insert(3)
+free.insert(12)
+for n in free { print(n) }                 // 3, 7, 12
+print(free.ceiling(5)!)                    // 7
+for n in free.range(3..<12) { print(n) }   // 3, 7
+let least = free.removeFirst()             // Int? = 3
+```
+
+```efen
+struct SortedSet<T: Comparable & Movable, Order: Strategy = OwnOrder>    // SortedSet<T>() — пустое, памяти не берёт
+```
+
+| Член | Право | Что делает |
+|---|---|---|
+| `count: Int`, `isEmpty() -> Bool` | `read` | число значений, нет ли значений |
+| `contains(value: read T) -> Bool` | `read` | есть ли значение, равное `value` |
+| `insert(value: own T) -> Bool` | `mut` | добавляет значение; `true`, если равного не было |
+| `remove(value: read T) -> Bool` | `mut` | уничтожает значение, равное `value`; `true`, если оно было |
+| `first()`, `last()` | `read` | ссылка на наименьшее и на наибольшее, `null` в пустом; стоят O(log n), обхода нет |
+| `floor(value: read T)`, `ceiling(value: read T)` | `read` | ссылка на наибольшее значение `<= value`; на наименьшее `>= value` |
+| `lower(value: read T)`, `higher(value: read T)` | `read` | то же строго: `< value`; `> value` |
+| `removeFirst() -> own T?`, `removeLast() -> own T?` | `mut` | снимает наименьшее, наибольшее |
+| `range(values: read Interval<T, …>)` | `read` | курсор по значениям из [интервала](#операторы-диапазона), любые границы |
+| `removeAll()` | `mut` | уничтожает значения по порядку и возвращает узлы аллокатору |
+
+Края те же, что у ключей `SortedDictionary`: равное значение остаётся прежним, а новое уничтожается; пустой и перевёрнутый
+интервал ничего не дают; нет памяти — множество остаётся каким было; вставка и удаление делают ссылки и курсоры
+недействительными. Значения только читаются: `for x in edit set` не объявлен.
 
 ### `BitSet`: множество небольших чисел
 
