@@ -624,7 +624,7 @@ fn evens(limit: Int) -> Int {
 `d[0]` — первый, `d[d.count - 1]` — последний.
 
 ```efen
-use std::deque
+use std::collections::deque
 
 var jobs = Deque<String>()
 jobs[] = "build"                      // в конец, то же, что jobs.append("build")
@@ -687,7 +687,7 @@ struct Deque<T: Movable, A: Allocator = memory::Automatic>    // Deque<T>() — 
 курсором требовали бы пройти список или помнить соседа.
 
 ```efen
-use std::linked_list
+use std::collections::linked_list
 
 var tasks = LinkedList<Int>()
 tasks[] = 1                               // в конец
