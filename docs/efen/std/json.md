@@ -47,30 +47,49 @@ read fn indented(spaces: Int) -> IndentedJson    // текст с отступа
 read fn bool -> Bool?
 read fn int -> Int?
 read fn float -> Float?
-read fn string -> &read<self[_]> String?
-read fn array -> &read<self[_]> [+Json]?
-read fn object -> &read<self[_]> JsonObject?
 read fn isNull -> Bool
+
+// То же, но не копия, а само значение внутри json. Access — read или mut.
+Access fn string -> Access<self.*> String?
+Access fn array -> Access<self.*> [+Json]?
+Access fn object -> Access<self.*> JsonObject?
 
 json["name"]                                     // &read Json?: null, если имени нет или json не объект
 ```
 
-- Строка, массив, объект и `json["name"]` — ссылки внутрь `json`, копии нет. Своё значение даёт `copy`.
+- Строка, массив, объект и `json["name"]` остаются внутри `json`, копии нет. Своё значение даёт `copy`.
 - `null` в тексте — значение: `json["name"]` даёт для него `Json.nullValue`, а для имени, которого нет, — `null` языка.
 - `==` не смотрит на порядок имён объекта, порядок в массиве важен.
+
+Прочитанное значение меняют на месте. Право менять называет `mut`; `json["name"]` только читает:
+
+```efen
+var config = Json.parse(readFile("config.json"))
+(mut config).object()!["debug"] = Json.of(true)         // новое имя или новое значение
+
+let server = &(mut config).object()!["server"]!
+(mut server).object()!["port"] = Json.of(9090)          // глубже: по одному уровню
+
+let hosts = &(mut config).object()!["hosts"]!
+let items = (mut hosts).array()!
+items[0] = Json.of("localhost")                         // элемент массива
+items[] = Json.of("example.com")                        // ещё один в конец
+```
 
 Новое значение собирают из частей:
 
 ```efen
-static fn of(value: Bool) -> own Json            // и Int, Float, own String
-static fn of<T: ToJson & Movable>(items: read [+T]) -> own Json   // массив
+static fn of(value: Bool?) -> own Json           // и Int?, Float?, own String?; null даёт nullValue
+static fn of<T: ToJson & Movable>(items: read Slice<T>) -> own Json   // массив
 
+var boss: String? = null
 var members = JsonObject()
 members["name"] = Json.of("Аня")
 members["age"] = Json.of(30)
-members["boss"] = Json.nullValue
+members["marks"] = Json.of([5, 4, 5])
+members["boss"] = Json.of(take boss)
 let user = Json.object(members: take members)
-print("${user}")                                 // {"name":"Аня","age":30,"boss":null}
+print("${user}")                                 // {"name":"Аня","age":30,"marks":[5,4,5],"boss":null}
 ```
 
 ### `JsonNumber`: число
@@ -143,72 +162,13 @@ strategy UserJson for User {
 
 let user = User.fromJson(Json.parse(text))       // User?
 let users = Json.parse(list).list<User>()        // [+User]?
+let names = Json.parse(words).list<String>()     // [+String]?
 ```
+
+Оба контракта соблюдают и `Bool`, `Int`, `Float`, `String`.
 
 `json.list<T>()` даёт `null`, если `json` не массив или хоть один элемент — не `T`. Лишнее имя в объекте — не ошибка,
 если автор его не проверил. Автор, которому нужна причина отказа, бросает в `fromJson` своё исключение.
-
-## По частям: `JsonReader` и `JsonWriter`
-
-Файл, который не помещается в память, читают и пишут без дерева: программа берёт следующую часть или пишет её.
-`Json.parse` и `"${json}"` работают по тем же правилам.
-
-```efen
-variant JsonPiece {
-    beginObject
-    endObject
-    beginArray
-    endArray
-    name { let text: String }                    // имя в объекте; за ним идёт его значение
-    string { let value: String }
-    number { let value: JsonNumber }
-    bool { let value: Bool }
-    nullValue
-}
-
-struct JsonReader { … }                          // над любым ByteSource, который остаётся у программы
-
-JsonReader(from: file)
-mut fn next -> own JsonPiece? throws JsonSyntaxError   // null: значение кончилось, и за ним ничего нет
-mut fn value -> own Json? throws JsonSyntaxError       // следующее значение целиком; null: дальше не значение
-
-struct JsonWriter { … }                          // над любым ByteSink, который остаётся у программы
-
-JsonWriter(to: file, indent: 2)                  // indent: 0, по умолчанию, — в одну строку
-mut fn beginObject
-mut fn endObject
-mut fn beginArray
-mut fn endArray
-mut fn name(text: read StringSlice)
-mut fn write(value: read Json)                   // и Bool, Int, Float, read StringSlice
-mut fn finish                                    // JsonWriteError, если значение не дописано
-```
-
-```efen
-let file = File.open("events.json")              // [{"kind": "login", …}, …]
-var reader = JsonReader(from: file)
-var logins = 0
-if reader.next()! is .beginArray {             // пустой файл — уже JsonSyntaxError
-    while let event = reader.value() {           // в памяти одно событие
-        if event["kind"]?.string() == "login" { logins += 1 }
-    }
-}
-```
-
-```efen
-let file = FileWriter.create("squares.json")
-defer (take file).close()
-var writer = JsonWriter(to: file)
-writer.beginArray()
-for i in 0..<1_000_000 { writer.write(i * i) }
-writer.endArray()
-writer.finish()
-```
-
-- Там, где `value()` даёт `null`, — конец массива, конец объекта или имя, — часть не пропущена: её даст `next()`.
-- Запятые и отступы ставит `JsonWriter`. Порядок частей проверяет он же: значение в объекте без имени, `endArray`
-  вместо `endObject`, второе значение после первого — `JsonWriteError`.
-- `next()` отдаёт части до того, как прочитан остаток файла, поэтому ошибка в его конце приходит после них.
 
 ## Ошибки
 
@@ -231,13 +191,13 @@ class JsonWriteError: Exception {
 | Что | Что будет |
 |---|---|
 | пустой текст, `{"a":1,}`, `[01]`, `'a'`, `NaN`, комментарий, метка UTF-8 (BOM) в начале | `JsonSyntaxError` |
-| после значения есть что-то, кроме пробелов: `1 2`, `{} x` | `JsonSyntaxError`; файл с JSON в каждой строке читают через `readLines` |
-| имя повторяется: `{"a": 1, "a": 2}` | остаётся последнее значение на месте первого имени, как в JavaScript, Python и Rust; `JsonReader` отдаёт оба |
+| после значения есть что-то, кроме пробелов: `1 2`, `{} x` | `JsonSyntaxError`; файл с JSON в каждой строке читают [построчно](#json-в-каждой-строке) |
+| имя повторяется: `{"a": 1, "a": 2}` | остаётся последнее значение на месте первого имени, как в JavaScript, Python и Rust |
 | массивы и объекты вложены глубже 512 | `JsonSyntaxError` при чтении, `JsonWriteError` при записи; стек не кончается |
 | `"\uD83D\uDE00"`: пара половин UTF-16 | один символ, `😀` |
 | `"\uD800"`: половина без пары | `JsonSyntaxError`: такого символа нет, и строка Efen его не держит |
-| байты из `ByteSource` — не UTF-8 | `JsonSyntaxError` на этом байте |
-| `Json.of(Float.NAN)`, `JsonNumber(Float.INFINITY)`, `writer.write(Float.NAN)` | `JsonWriteError`: в JSON такого числа нет, и `null` вместо него не пишется |
+| файл не в UTF-8 | до JSON не доходит: `readFile` бросает `NotText` |
+| `Json.of(Float.NAN)`, `JsonNumber(Float.INFINITY)` | `JsonWriteError`: в JSON такого числа нет, и `null` вместо него не пишется |
 
 При записи экранируются `"`, `\` и управляющие символы до U+001F, остальное идёт как есть, в UTF-8. `Float`
 записывается кратчайшим текстом, который читается обратно в те же биты.
@@ -251,9 +211,24 @@ class JsonWriteError: Exception {
 | `i_number_*`: число больше `Int` или `Float` либо слишком близко к нулю | принимаются, текст числа хранится |
 | `i_structure_500_nested_arrays` | принимается: предел 512 |
 | `i_string_*` и `i_object_key_*` с половиной пары UTF-16 | отклоняются |
-| `i_string_*` не в UTF-8, в том числе UTF-16 | отклоняются |
+| `i_string_*` не в UTF-8, в том числе UTF-16 | отклоняются ещё при чтении текста |
 | `i_structure_UTF-8_BOM_empty_object` | отклоняется |
+
+## JSON в каждой строке
+
+Большой файл, где каждая строка — свой JSON, читают через `readLines`, в памяти одна строка:
+
+```efen
+var logins = 0
+for line in readLines("events.jsonl") {
+    let event = Json.parse(line)
+    if event["kind"]?.string() == "login" { logins += 1 }
+}
+```
 
 ## Чего нет в первой версии
 
-Построение JSON из полей типа без кода автора, комментарии и другие расширения, поиск по пути (JSON Pointer), схемы.
+- Чтение и запись одного большого JSON по частям, без дерева: `JsonReader` и `JsonWriter`. Добавить их позже ничего не
+  сломает.
+- Построение JSON из полей типа без кода автора.
+- Комментарии и другие расширения, поиск по пути (JSON Pointer), схемы.
