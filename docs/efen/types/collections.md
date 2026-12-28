@@ -14,6 +14,10 @@
 | Получить неизменяемую последовательность | `Range<T>` |
 | Сопоставить каждому элементу перечисления одно значение | `EnumArray<Key, Value>` |
 | Искать значения по ключам | [Словарь `[Key: Value]`](dictionaries.md) |
+| Хранить пары по порядку ключей | [`SortedDictionary<K, V>`](#sorteddictionary-ключи-по-порядку) |
+| Хранить разные значения по порядку | [`SortedSet<T>`](#sortedset-значения-по-порядку) |
+| Снимать наименьший элемент первым | [`PriorityQueue<T>`](#priorityqueue-первым-выходит-наименьший) |
+| Отмечать небольшие неотрицательные числа | [`BitSet`](#bitset-множество-небольших-чисел) |
 
 Длина коллекции, возможность менять её элементы и владение её памятью —
 разные свойства. Например, у массива фиксирована длина, но его элементы
@@ -738,6 +742,261 @@ struct LinkedList<T: Movable, A: Allocator = memory::Automatic>    // LinkedList
   курсор жив, список меняет только он ([удаление при обходе](access-regions.md#виды-итераторов-предложение)).
 - **`for x in take list`.** Цикл владеет каждым значением и получает его один раз; узел возвращается аллокатору на том же
   шаге. При выходе раньше конца оставшиеся элементы уничтожаются.
+
+### Порядок элементов: `Order`
+
+`PriorityQueue`, `SortedDictionary` и `SortedSet` из std сравнивают элементы контрактом `Comparable`. Порядок задаёт
+параметр `Order` — имя стратегии ([стратегия как параметр](../generics.md#стратегия-как-параметр)). Без него действует
+порядок, выбранный для типа там, где коллекция создана: строка `provide`, если она есть, иначе порядок самого типа —
+числа по величине, строки по `<`, свой тип по своему `compare`.
+
+```efen
+let words = SortedDictionary<String, Int>()              // обычный порядок строк
+let staff = SortedDictionary<User, Int, Order: ByAge>()  // порядок стратегии ByAge
+let ids = SortedSet<Int>()
+```
+
+Выбранный порядок входит в тип коллекции ([идентичность](../strategies.md#тело-обобщённого-объявления)). Там, где для
+элемента выбран другой порядок, это другой тип, и обращение к коллекции — ошибка компиляции, а не промах поиска:
+
+```efen
+struct Index<T: Comparable & Movable, O: Strategy> {
+    provide O for T
+    var all: SortedSet<T>                     // порядок O
+}
+
+provide ByAge for User
+
+fn known(index: read Index<User, O: ByName>, ann: read User) -> Bool {
+    return index.all.contains(ann)            // ошибка: множество упорядочено по ByName, здесь выбран ByAge
+}
+```
+
+Умолчание — стратегия `OwnOrder` из `std::collections::order`. Она не даёт `Comparable`, поэтому сама порядка не
+выбирает:
+
+```efen
+contract Unordered { }
+
+public strategy OwnOrder<T: Movable> for T { conforms Unordered }
+```
+
+Два значения с `compare == 0` — один ключ. У `Float` все NaN равны между собой и стоят после любого числа
+([сравнение](constants.md#сравнение)), поэтому NaN — обычный ключ: он один, последний, и поиск его находит.
+
+Порядок обязан быть согласованным. Если `compare` написан неверно, например для любых двух разных значений отвечает
+`-1`, место элемента и результат поиска не определены, но каждый элемент хранится и уничтожается один раз.
+
+`compare` объявлен `nothrows`, поэтому прервать операцию может только отдельный канал ошибок: сбой, отмена, `assert`
+([исключения](../throws.md)). Что остаётся в коллекции после этого, сказано у каждой.
+
+### `PriorityQueue`: первым выходит наименьший
+
+`PriorityQueue<T>` из std отдаёт элементы по порядку, когда бы их ни добавили. Это двоичная куча в одной области:
+добавление и снятие первого стоят O(log n), взгляд на первый — O(1).
+
+```efen
+use std::collections::priority_queue
+
+var due = PriorityQueue<Int>()
+due.insert(30)
+due.insert(10)
+due.insert(20)
+print(due.first()!)                      // 10
+while let minute = due.removeFirst() {   // 10, 20, 30
+    print(minute)
+}
+
+var scores = PriorityQueue<Int, first: .greatest>()
+scores.insert(5)
+scores.insert(9)
+print(scores.first()!)                   // 9
+```
+
+```efen
+enum QueueFirst {
+    least
+    greatest
+}
+
+struct PriorityQueue<T: Comparable & Movable, Order: Strategy = OwnOrder, first: QueueFirst = .least,
+                     A: Allocator = memory::Automatic>    // PriorityQueue<T>() — пустая, памяти не берёт
+```
+
+| Член | Право | Что делает |
+|---|---|---|
+| `count: Int`, `capacity: Int`, `isEmpty() -> Bool` | `read` | число элементов, число слотов, нет ли элементов |
+| `insert(value: own T)` | `mut` | добавляет элемент |
+| `insert<I: ValueIterator<T>>(contentsOf: mut I)` | `mut` | добавляет значения итератора и один раз восстанавливает порядок; пустая очередь строится за O(n) |
+| `insert(contentsOf: read Slice<T>)` | `mut` | то же с копиями элементов среза; нужен `T: Copyable` |
+| `first() -> &read<self[_]> T?` | `read` | ссылка на первый по порядку |
+| `removeFirst() -> own T?` | `mut` | снимает первый по порядку |
+| `unordered()` | `read` | курсор по всем элементам без обещанного порядка |
+| `reserve(room: Int)` | `mut` | берёт место под `room` добавлений |
+| `removeAll()` | `mut` | уничтожает элементы; ёмкость остаётся |
+| `drain(each: (own T) -> Void nofail)` | `own` | отдаёт элементы по порядку и расходует очередь |
+
+`copy q` доступно при `T: Copyable`.
+
+Края:
+
+- **Пустая очередь.** `first()` и `removeFirst()` дают `null`; `null` от `removeFirst()` обещает `count == 0`.
+- **Равные элементы.** Какой из равных выйдет раньше, не определено. Нужен порядок добавления — его номер кладут в
+  элемент и сравнивают вторым.
+- **Обход.** `for x in q` и `for x in edit q` не объявлены: элементы лежат не по порядку, а запись обещала бы порядок.
+  Прочитать все — `for x in q.unordered()`. Изменить элемент на месте нельзя: он потерял бы своё место; его снимают и
+  добавляют снова.
+- **`for x in take q`.** Отдаёт элементы по порядку, каждый шаг — `removeFirst()`. При выходе раньше конца оставшиеся
+  уничтожаются, область возвращается аллокатору.
+- **Нет памяти.** `insert` и `reserve` бросают `AllocationError`; очередь остаётся какой была, а отданное значение
+  уничтожается. `insert(contentsOf:)` оставляет то, что успел добавить, и порядок верен.
+- **Ссылки.** После `insert` и `removeFirst` ссылки на элементы и курсоры недействительны.
+- **`compare` прервал операцию.** Каждый элемент остаётся в очереди один раз, добавляемый тоже, но порядок больше не
+  обещан.
+
+### `SortedDictionary`: ключи по порядку
+
+`SortedDictionary<K, V>` из std хранит пары по порядку ключей: обходит их от наименьшего, даёт отрезок ключей и
+ближайший ключ. Это B-дерево: поиск, вставка и удаление стоят O(log n). Когда порядок не нужен, `Dictionary` быстрее.
+
+```efen
+use std::collections::sorted_dictionary
+
+var trains = SortedDictionary<String, Int>()
+trains["11:30"] = 2
+trains["09:00"] = 1
+trains["15:00"] = 3
+for (time, number) in trains { print("${time} ${number}") }              // 09:00 1, 11:30 2, 15:00 3
+if let (time, number) = trains.ceiling("10:00") { print(time) }          // 11:30
+for (time, number) in trains.range("09:00"..<"15:00") { print(number) }  // 1, 2
+for (time, number) in (edit trains).range("11:00"..) { number += 10 }    // пишет 12 и 13
+let gone = trains.remove(key: "09:00")                                   // Int? = 1
+let last = trains.removeLast()                                           // ("15:00", 13)
+```
+
+```efen
+struct SortedDictionary<K: Comparable & Movable, V: Movable, Order: Strategy = OwnOrder,
+                        A: Allocator = memory::Automatic>    // SortedDictionary<K, V>() — пустой, памяти не берёт
+```
+
+| Член | Право | Что делает |
+|---|---|---|
+| `count: Int`, `isEmpty() -> Bool` | `read` | число пар, нет ли пар |
+| `d[k]`, `d[k]! = x`, `contains(key: read K) -> Bool` | как у `Dictionary` | доступ по ключу |
+| `insert(key: own K, value: own V) -> own V?`, `d[k] = x` | `mut` | ставит значение по ключу, возвращает прежнее |
+| `remove(key: read K) -> own V?` | `mut` | удаляет пару, возвращает значение |
+| `first()`, `last()` | `read` | пара ссылок на ключ и значение с наименьшим и с наибольшим ключом, `null` в пустом |
+| `floor(key: read K)`, `ceiling(key: read K)` | `read` | пара с наибольшим ключом `<= key`; с наименьшим ключом `>= key` |
+| `lower(key: read K)`, `higher(key: read K)` | `read` | то же строго: `< key`; `> key` |
+| `removeFirst() -> own (K, V)?`, `removeLast() -> own (K, V)?` | `mut` | снимает пару с наименьшим, с наибольшим ключом |
+| `range(keys: read Interval<K, …>)` | `read`, `edit` | курсор по парам с ключами из [интервала](#операторы-диапазона), любые границы |
+| `keys()`, `values()` | как у `Dictionary` | курсоры по ключам и по значениям, по порядку ключей |
+| `removeAll()` | `mut` | уничтожает пары по порядку и возвращает узлы аллокатору |
+
+`copy d` доступно при `K: Copyable` и `V: Copyable`, `==` — при `V`, который сравнивают; оно верно при равных ключах и
+значениях. Обходы `for (k, v) in d`, `in edit d` и `in take d` идут от наименьшего ключа. Ключ только читается: на месте
+его не меняют.
+
+Края:
+
+- **Пустой словарь, ключа нет.** `d[k]`, `first`, `last`, `floor`, `ceiling`, `lower`, `higher`, `remove`,
+  `removeFirst` и `removeLast` дают `null`.
+- **Ключ уже есть.** Как у `Dictionary`: прежний ключ остаётся, новый уничтожается, прежнее значение возвращается.
+- **Интервал.** Пустой и перевёрнутый (`"f" ..< "b"`) не дают ни одной пары. Границы нужны только при создании курсора и
+  в нём не хранятся.
+- **Нет памяти.** `insert` бросает `AllocationError`; словарь остаётся каким был, отданные ключ и значение
+  уничтожаются. Удаление памяти не берёт. `reserve` и `capacity` нет: место берётся узлами.
+- **Ссылки.** Вставка и удаление двигают пары внутри узлов и между ними, поэтому после них ссылки и курсоры
+  недействительны. Запись значения под `edit` ничего не двигает.
+- **`for (k, v) in take d`.** Цикл владеет ключом и значением каждой пары. При выходе раньше конца оставшиеся пары
+  уничтожаются, узлы возвращаются аллокатору.
+- **`compare` прервал операцию.** Все сравнения идут раньше первой перестановки, поэтому словарь остаётся каким был.
+
+### `SortedSet`: значения по порядку
+
+`SortedSet<T>` из std — множество, которое обходят от наименьшего значения. Оно стоит на том же дереве, что
+`SortedDictionary`.
+
+```efen
+use std::collections::sorted_set
+
+var free = SortedSet<Int>()
+free.insert(7)
+free.insert(3)
+free.insert(12)
+for n in free { print(n) }                 // 3, 7, 12
+print(free.ceiling(5)!)                    // 7
+for n in free.range(3..<12) { print(n) }   // 3, 7
+let least = free.removeFirst()             // Int? = 3
+```
+
+```efen
+struct SortedSet<T: Comparable & Movable, Order: Strategy = OwnOrder>    // SortedSet<T>() — пустое, памяти не берёт
+```
+
+| Член | Право | Что делает |
+|---|---|---|
+| `count: Int`, `isEmpty() -> Bool` | `read` | число значений, нет ли значений |
+| `contains(value: read T) -> Bool` | `read` | есть ли значение, равное `value` |
+| `insert(value: own T) -> Bool` | `mut` | добавляет значение; `true`, если равного не было |
+| `remove(value: read T) -> Bool` | `mut` | уничтожает значение, равное `value`; `true`, если оно было |
+| `first()`, `last()` | `read` | ссылка на наименьшее и на наибольшее, `null` в пустом; стоят O(log n), обхода нет |
+| `floor(value: read T)`, `ceiling(value: read T)` | `read` | ссылка на наибольшее значение `<= value`; на наименьшее `>= value` |
+| `lower(value: read T)`, `higher(value: read T)` | `read` | то же строго: `< value`; `> value` |
+| `removeFirst() -> own T?`, `removeLast() -> own T?` | `mut` | снимает наименьшее, наибольшее |
+| `range(values: read Interval<T, …>)` | `read` | курсор по значениям из [интервала](#операторы-диапазона), любые границы |
+| `removeAll()` | `mut` | уничтожает значения по порядку и возвращает узлы аллокатору |
+
+Края те же, что у ключей `SortedDictionary`: равное значение остаётся прежним, а новое уничтожается; пустой и
+перевёрнутый интервал ничего не дают; нет памяти — множество остаётся каким было; вставка и удаление делают ссылки и курсоры
+недействительными. Значения только читаются: `for x in edit set` не объявлен.
+
+### `BitSet`: множество небольших чисел
+
+`BitSet` из std — множество неотрицательных чисел, по одному биту на число. Он занимает память по наибольшему числу, а не
+по количеству, поэтому годится для номеров и индексов; для редких больших чисел берут `Set<Int>`.
+
+```efen
+use std::collections::bit_set
+
+var seen = BitSet()
+let isNew = seen.insert(5)          // true
+let again = seen.insert(5)          // false
+seen.insert(64)
+seen.insert(2)
+print(seen.contains(64))            // true
+for n in seen { print(n) }          // 2, 5, 64
+
+var even = BitSet()
+even.insert(2)
+even.insert(4)
+for n in seen.intersection(even) { print(n) }   // 2
+```
+
+```efen
+struct BitSet<A: Allocator = memory::Automatic>    // BitSet() — пустое, памяти не берёт
+```
+
+| Член | Право | Что делает |
+|---|---|---|
+| `count: Int`, `isEmpty() -> Bool` | `read` | сколько чисел, нет ли чисел |
+| `contains(value: Int) -> Bool` | `read` | есть ли число |
+| `insert(value: Int) -> Bool` | `mut` | добавляет число; `true`, если его не было |
+| `remove(value: Int) -> Bool` | `mut` | убирает число; `true`, если оно было |
+| `union(other: read BitSet<A>) -> BitSet<A>`, `intersection(other:)`, `difference(other:)` | `read` | новое множество, как у `Set` |
+| `reserve(limit: Int)` | `mut` | берёт место под все числа из `0 ..< limit` |
+| `removeAll()` | `mut` | убирает все числа; место остаётся |
+
+`copy set` доступно всегда. Обход `for n in set` даёт числа по возрастанию.
+
+Края:
+
+- **Отрицательное число.** У `insert` условие `requires value >= 0`. `contains` и `remove` дают `false`: такого числа в
+  множестве нет.
+- **Слишком большое число.** `insert(n)` берёт около `n / 8` байт. Нет столько памяти — `AllocationError`, и множество
+  остаётся каким было. `contains` и `remove` числа за концом области дают `false` и памяти не берут.
+- **Обход и изменение.** Числа выдаются копиями, ссылок на них нет. Пока курсор жив, множество не меняют.
+- **`for n in take set`** не объявлен: числа и так копии, отдавать нечего.
 
 ### Методы, которые уничтожают элементы
 
