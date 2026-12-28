@@ -648,7 +648,7 @@ struct Deque<T: Movable, A: Allocator = memory::Automatic>    // Deque<T>() — 
 | `prepend(value: own T)` | `mut` | добавляет в начало; индексы прежних элементов растут на 1 |
 | `append(contentsOf:)` | `mut` | добавляет в конец значения итератора или копии элементов среза, как у `Vector` |
 | `removeFirst() -> own T?` | `mut` | снимает первый; индексы остальных уменьшаются на 1 |
-| `removeLast() -> own T?` | `mut` | снимает последний |
+| `removeLast() -> own T?` | `edit` | снимает последний, как у `Vector` |
 | `first() -> &read<self[_]> T?`, `last() -> &read<self[_]> T?` | `read` | ссылка на первый и на последний элемент |
 | `d[i]`, `d[i] = x`, `replace(index: Int, value: own T) -> own T`, `swapAt(i, j)` | как у `Vector` | доступ по индексу |
 | `reserve(room: Int)` | `mut` | берёт место под `room` добавлений с любого конца |
