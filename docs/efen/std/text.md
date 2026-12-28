@@ -55,26 +55,26 @@ pi.fixed(digits: 2).padStart(8)             // "    3.14"
 fn toString(radix: Int) -> String                          // у каждого целого типа и у Byte
     requires radix >= 2 && radix <= 36
 
-fn parseInt(string: String, radix: Int = 10) -> Int?
+fn parseDigits(string: String, radix: Int) -> Int?
     requires radix >= 2 && radix <= 36
-fn parseUInt(string: String, radix: Int = 10) -> UInt?     // то же для чисел больше Int.max
+fn parseUInt(string: String, radix: Int = 10) -> UInt?     // без знака: и числа больше Int.max
 
 255.toString(radix: 16)                     // "ff"
 5.toString(radix: 2)                        // "101"
 "0x${10.toString(radix: 16).padStart(2, "0").toUpperCase()}"   // "0x0A"
 
-parseInt("ff", radix: 16)                   // 255
-parseInt("101", radix: 2)                   // 5
-parseInt("xyz", radix: 16)                  // null
+parseDigits("ff", radix: 16)                // 255
+parseDigits("101", radix: 2)                // 5
+parseDigits("xyz", radix: 16)               // null
+parseUInt("ffffffffffffffff", radix: 16)    // 18446744073709551615
 ```
 
-- В файле с `use std::text` имя `parseInt` значит эту функцию; без него — [`parseInt`](../types/optional.md#из-функций)
-  прелюдии, у которой основания нет. С одним аргументом обе читают одинаково. Функцию с двумя параметрами `map` именем не
-  берёт, поэтому здесь пишут `texts.map => parseInt(item)`, а `texts.map(parseInt)` собирается только без `use std::text`.
 - Буквы строчные, приставки `0x` и `0b` нет: её, ширину и заглавные буквы пишет программа.
-- Отрицательное число пишется со знаком: `(-255).toString(radix: 16) == "-ff"`. `parseInt` читает этот текст обратно.
-- `parseInt` понимает и `ff`, и `FF`, а `0xff`, `f_f` и ` ff` — нет, `null`. Число, которое не помещается в `Int`, тоже
+- Отрицательное число пишется со знаком: `(-255).toString(radix: 16) == "-ff"`. `parseDigits` читает этот текст обратно.
+- `parseDigits` понимает и `ff`, и `FF`, а `0xff`, `f_f` и ` ff` — нет, `null`. Число, которое не помещается в `Int`, тоже
   `null`. У `parseUInt` `null` даёт и знак минус.
+- Десятичное целое читает [`parseInt`](../types/optional.md#из-функций) прелюдии, без `use`. `std::text` не закрывает ни
+  одного её имени.
 
 ## Видимые символы (графемные кластеры)
 
@@ -163,7 +163,7 @@ String.decode([0xC8, 0x80], .ascii)         // бросает EncodingError с a
 | `normalize()` | 40 КБ |
 | `normalize(form:)` | 90 КБ |
 | `encode`, `decode` | меньше 1 КБ |
-| `fixed`, `toString(radix:)`, `parseInt` | новых таблиц нет |
+| `fixed`, `toString(radix:)`, `parseDigits`, `parseUInt` | новых таблиц нет |
 
 ## Чего нет в первой версии
 
