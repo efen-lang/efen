@@ -461,30 +461,25 @@ word.padStart(10)                       // "        Hi" (пробелами)
 Ширина считается в символах, как `length()`. Заполнитель из нескольких символов повторяется и обрезается по ширине;
 пустым он не бывает. Строка, которая не короче ширины, возвращается без изменений, новой строкой.
 
-## Форматирование строк
+## Число в строке
 
-### Метод `format`
+Текст собирает интерполяция, ширину дают [`padStart` и `padEnd`](#padding-дополнение). Число цифр после точки и
+систему счисления задаёт метод числа из [`std::text`](../std/text.md):
 
 ```efen
-let name = "Alice"
-let age = 30
+use std::text
 
-// Позиционные аргументы
-let msg1 = String.format("Name: {}, Age: {}", name, age)
-
-// Именованные аргументы
-let msg2 = String.format("Name: {name}, Age: {age}", name: name, age: age)
-
-// Форматирование чисел
 let pi = 3.14159
-String.format("Pi: {:.2}", pi)          // "Pi: 3.14"
-String.format("Pi: {:.4}", pi)          // "Pi: 3.1416"
+"Pi: ${pi.fixed(digits: 2)}"             // "Pi: 3.14"
+"Pi: ${pi.fixed(digits: 4)}"             // "Pi: 3.1416"
+"0x${255.toString(radix: 16)}"           // "0xff"
 
-// Выравнивание
-String.format("{:>10}", "right")        // "     right"
-String.format("{:<10}", "left")         // "left      "
-String.format("{:^10}", "center")       // "  center  "
+let price = 7.5
+"${price.fixed(digits: 2).padStart(8)}"  // "    7.50"
+"${"left".padEnd(10)}|"                  // "left      |"
 ```
+
+Отдельного языка форматов в строке нет: функции `String.format` нет.
 
 ## Вывод текста
 
@@ -533,6 +528,8 @@ b.compareTo(a)                           // > 0 (b больше a)
 ### Графемные кластеры
 
 ```efen
+use std::text
+
 let emoji = "👨‍👩‍👧‍👦"
 emoji.length()                           // 7 кодовых точек Unicode
 emoji.graphemeLength()                   // 1 графемный кластер
@@ -543,7 +540,8 @@ text.graphemeLength()                    // 4
 ```
 
 `length()` считает кодовые точки Unicode, `graphemeLength()` — графемные
-кластеры. Число байтов UTF-8 возвращает отдельная операция `byteLength()`.
+кластеры. Число байтов UTF-8 возвращает отдельная операция `byteLength()`. `graphemeLength()`, `graphemes()` и
+`normalize()` даёт [`std::text`](../std/text.md): им нужны таблицы Unicode, и программа без них таблиц не несёт.
 
 <a id="позиция-в-строке"></a>
 
@@ -567,6 +565,8 @@ text[0..<3]                   // "жук"
 ### Итерация по символам
 
 ```efen
+use std::text                            // для graphemes()
+
 let text = "Hello"
 
 // Обход кодовых точек Unicode
@@ -583,6 +583,8 @@ for grapheme in text.graphemes() {
 ### Нормализация Unicode
 
 ```efen
+use std::text
+
 let text1 = "café"                       // é как один символ
 let text2 = "cafe\u{0301}"               // e и отдельный комбинируемый знак ударения
 
@@ -590,6 +592,8 @@ text1 == text2                           // false
 
 text1.normalize() == text2.normalize()   // true
 ```
+
+`normalize()` даёт форму NFC. Остальные формы и правила — в [`std::text`](../std/text.md#нормализация).
 
 ## Регулярные выражения
 
@@ -652,14 +656,18 @@ let restored = String.fromBytes(bytes)  // "Привет"
 ### Другие кодировки
 
 ```efen
-let text = "Hello"
+use std::text
 
-text.encode("UTF-16")                    // Конвертация в UTF-16
-text.encode("ASCII")                     // Конвертация в ASCII
-text.encode("Windows-1251")              // Конвертация в Windows-1251
+let text = "Привет"
 
-String.decode(bytes, "UTF-16")           // Декодирование из UTF-16
+let bytes = text.encode(.windows1251)    // 6 байтов
+String.decode(bytes, .windows1251)       // "Привет"
+text.encode(.utf16LittleEndian)          // 12 байтов
+text.encode(.ascii)                      // бросает UnencodableCharacter: буквы 'П' в ASCII нет
 ```
+
+Кодировку называет значение перечисления `TextEncoding`, а не строка: опечатку видит компилятор. Список кодировок и
+ошибки — в [`std::text`](../std/text.md#кодировки).
 
 <a id="новая-строка-или-та-же"></a>
 
