@@ -667,6 +667,16 @@ meta fn doubleValue(expr: Expression) -> InlineClosure {
 // Expression создается из AST узлов, а не из строк!
 ```
 
+У аргумента вызова метафункция может спросить две вещи:
+
+- `value.name() -> String?` — имя, которым он записан: `path` у `path`, `self.path`, `copy path` и `take path`;
+  `null` у любой другой записи: `a[0]`, `a + b`, вызов;
+- `value.isPlace() -> Bool` — называет ли он место: переменную, параметр, контекст, поле или элемент. Свойство,
+  константа, функция, литерал и вызов — не места.
+
+Код, который метафункция построила сама, имени не имеет и местом не считается; так же и код другой метафункции,
+вызов которой записан аргументом.
+
 **3. `efen::Type` - типы**
 
 Представляет тип данных (уже используется в примерах).
@@ -2512,9 +2522,30 @@ meta fn typeName(type: Type) -> InlineClosure  // Имя типа как стр�
 ```efen
 meta fn static(expr: comptime Expr) -> InlineClosure  // Вычисляет выражение во время компиляции
 meta fn compileLog(message: comptime String) -> InlineClosure  // Выводит сообщение во время компиляции
-meta fn compileError(message: comptime String) -> Never  // Ошибка компиляции
+meta fn compileError(message: String, at: Expression? = null) -> Never  // Ошибка компиляции
 meta fn compileWarning(message: comptime String) -> InlineClosure  // Предупреждение компиляции
 ```
+
+В теле метафункции `compileError` — ошибка её запуска: она возникает, только если запуск дошёл до этой строки, и
+текст может быть собран при запуске. `at:` называет аргумент, у которого показать ошибку; без него она стоит у
+вызова метафункции.
+
+```efen
+use efen::*
+
+meta fn increased(value: Expression) -> Expression {
+    guard value.isPlace() else {
+        compileError("`${value.name() ?? "это"}` нельзя увеличить: нужно место", at: value)
+    }
+
+    return efen::code { ${value} + 1 }
+}
+
+let next = increased(count)
+let wrong = increased(1 + 2)    // ошибка у `1 + 2`
+```
+
+Вне метафункции `at:` не пишут, а текст известен при компиляции.
 
 ### Отладка
 
