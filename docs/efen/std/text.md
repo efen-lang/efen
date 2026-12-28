@@ -12,7 +12,8 @@ if typed.normalize() == saved.normalize() { … }    // é одним симво
 let bytes = "Привет".encode(.windows1251)          // 6 байтов
 ```
 
-Модуль добавляет методы к `String`, `StringSlice`, `Float` и целым типам. Они видны после строки `use std::text`. Всё
+Модуль добавляет методы к `String`, `StringSlice`, `Float`, целым типам и `Byte`: эти типы
+[разрешают чужие стратегии](../strategies.md#право-применить-стратегию). Методы видны после строки `use std::text`. Всё
 остальное у строки — длина, поиск, срезы, регистр, ширина — даёт язык, без `use` ([строки](../types/strings.md)).
 
 Каждый метод, который даёт `String` или `[Byte]`, создаёт новое значение. `graphemes()` ничего не копирует.
@@ -54,7 +55,7 @@ pi.fixed(digits: 2).padStart(8)             // "    3.14"
 fn toString(radix: Int) -> String                          // у каждого целого типа и у Byte
     requires radix >= 2 && radix <= 36
 
-fn parseInt(string: String, radix: Int = 10) -> Int?       // std::prelude, без use
+fn parseInt(string: String, radix: Int = 10) -> Int?
     requires radix >= 2 && radix <= 36
 fn parseUInt(string: String, radix: Int = 10) -> UInt?     // то же для чисел больше Int.max
 
@@ -67,6 +68,9 @@ parseInt("101", radix: 2)                   // 5
 parseInt("xyz", radix: 16)                  // null
 ```
 
+- В файле с `use std::text` имя `parseInt` значит эту функцию; без него — [`parseInt`](../types/optional.md#из-функций)
+  прелюдии, у которой основания нет. С одним аргументом обе читают одинаково. Функцию с двумя параметрами `map` именем не
+  берёт, поэтому здесь пишут `texts.map => parseInt(item)`, а `texts.map(parseInt)` собирается только без `use std::text`.
 - Буквы строчные, приставки `0x` и `0b` нет: её, ширину и заглавные буквы пишет программа.
 - Отрицательное число пишется со знаком: `(-255).toString(radix: 16) == "-ff"`. `parseInt` читает этот текст обратно.
 - `parseInt` понимает и `ff`, и `FF`, а `0xff`, `f_f` и ` ff` — нет, `null`. Число, которое не помещается в `Int`, тоже
